@@ -79,3 +79,9 @@
 - Added `hst eval stack` to train LightGBM with complete grouped OOF scores, validate calibration and thresholds on group validation, and report group-test and clean-subset metrics with story-bootstrap intervals.
 - Added CPU FP32/dynamic-int8 latency and quality benchmarking per 5,000 candidate pairs, plus group-test cluster-level evaluation for cross-encoder, LightGBM, and stacked scorers.
 - Converted one-logit cross-encoder outputs to sigmoid probabilities before scoring; added a reuse-final-model option to regenerate OOF scores without replacing published weights.
+
+## 2026-12-01 - Phase 7 implementation
+
+- Added production GBM scoring, probability/embedding guards, baseline fallback, shadow partition logging, and model-version propagation to published stories and health JSON.
+- Added reversible `active_model` promotion support in the pipeline and site fallback reporting.
+- Added a fixed golden-cluster verification script and explicit shadow and probability guard tests.

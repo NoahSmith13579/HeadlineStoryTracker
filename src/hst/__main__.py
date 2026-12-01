@@ -38,6 +38,7 @@ def run_embed_command(args: argparse.Namespace) -> int:
 def run_cluster_command(args: argparse.Namespace) -> int:
     import json
     from datetime import datetime
+    from time import perf_counter
 
     from hst.blocking import find_candidates
     from hst.cluster import cluster_headlines
@@ -76,12 +77,97 @@ def run_cluster_command(args: argparse.Namespace) -> int:
         window_hours=settings["window_hours"],
     )
     tau_cluster = settings.get("tau_cluster")
-    clusters = cluster_headlines(
+    baseline_clusters = cluster_headlines(
         ids,
         candidates,
         float(tau_cluster if tau_cluster is not None else settings["tau_baseline"]),
         method=getattr(args, "method", "average"),
     )
+    clusters = baseline_clusters
+    learned_clusters = baseline_clusters
+    fallback = False
+    active_model = str(settings.get("active_model", "baseline")).lower()
+    selected_model_version = "cosine-baseline"
+    started = perf_counter()
+    shadow = {}
+    try:
+        if active_model not in {"baseline", "gbm", "stacked"}:
+            raise ValueError("active_model must be baseline, gbm, or stacked")
+        if active_model == "stacked":
+            raise RuntimeError(
+                "stacked cross-encoder production artifact is not configured"
+            )
+        should_score_learned = active_model != "baseline"
+        if active_model == "baseline":
+            should_score_learned = (
+                Path(getattr(args, "gbm", "models/gbm.txt")).exists()
+                and Path(getattr(args, "calibrator", "models/calibrator.json")).exists()
+            )
+        if should_score_learned:
+            from hst.inference import (
+                compare_shadow_partitions,
+                load_gbm_candidate_scorer,
+                model_version,
+            )
+
+            primary_by_id = {
+                headline_id: embeddings[index].tolist()
+                for index, headline_id in enumerate(ids)
+            }
+            score_candidates = load_gbm_candidate_scorer(
+                ids,
+                english,
+                primary_by_id,
+                gbm_path=getattr(args, "gbm", "models/gbm.txt"),
+                calibrator_path=getattr(args, "calibrator", "models/calibrator.json"),
+                snapshot_path=getattr(args, "snapshot", "eval/gold/headlines_snapshot.jsonl"),
+                pairs_path=getattr(args, "pairs", "eval/gold/pairs.jsonl"),
+                splits_path=getattr(args, "splits", "eval/gold/splits.json"),
+                stories_path=getattr(args, "stories", "eval/gold/stories.jsonl"),
+                primary_cache=getattr(args, "cache", "~/.cache/hst/phase4-primary.json"),
+                secondary_cache=getattr(
+                    args,
+                    "secondary_cache",
+                    "~/.cache/hst/phase4-secondary.json",
+                ),
+            )
+            guarded = [
+                pair for pair in candidates
+                if pair["a_id"] in primary_by_id and pair["b_id"] in primary_by_id
+            ]
+            scores = score_candidates(guarded)
+            learned_pairs = [
+                {**pair, "probability": float(score)}
+                for pair, score in zip(guarded, scores, strict=True)
+            ]
+            learned_clusters = cluster_headlines(
+                ids,
+                learned_pairs,
+                float(tau_cluster if tau_cluster is not None else settings["tau_baseline"]),
+                method=getattr(args, "method", "average"),
+            )
+            fallback_seconds = (
+                float(settings.get("scoring_fallback_minutes", 8)) * 60
+            )
+            if (perf_counter() - started) >= fallback_seconds:
+                raise TimeoutError("model scoring exceeded the configured fallback budget")
+            selected_model_version = model_version(
+                active_model,
+                getattr(args, "model_card", "models/model_card.json"),
+            )
+            shadow = compare_shadow_partitions(baseline_clusters, learned_clusters)
+            if active_model != "baseline":
+                clusters = learned_clusters
+    except Exception as error:
+        fallback = True
+        clusters = baseline_clusters
+        learned_clusters = baseline_clusters
+        selected_model_version = "cosine-baseline"
+        shadow = {
+            "ari": 1.0,
+            "n_differing_stories": 0,
+            "error": f"{type(error).__name__}: {error}",
+        }
     tracked, _state = track_clusters(
         clusters,
         args.state,
@@ -91,13 +177,37 @@ def run_cluster_command(args: argparse.Namespace) -> int:
     )
     health_path = Path(args.data_dir) / "state" / "health.json"
     if health_path.exists():
-        update_clustering_health(args.data_dir, clusters, _state["id_persistence"])
+        update_clustering_health(
+            args.data_dir,
+            clusters,
+            _state["id_persistence"],
+            model_version=selected_model_version,
+            fallback=fallback,
+        )
+    if shadow:
+        shadow_dir = Path(args.data_dir) / "state" / "shadow"
+        shadow_dir.mkdir(parents=True, exist_ok=True)
+        from datetime import UTC
+        timestamp = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+        shadow_path = shadow_dir / f"{timestamp.replace(':', '-')}.json"
+        shadow_payload = {
+            "generated_at": timestamp,
+            "model_version": selected_model_version,
+            "baseline_n_clusters": len(baseline_clusters),
+            "learned_n_clusters": len(learned_clusters),
+            "fallback": fallback,
+            **shadow,
+        }
+        shadow_path.write_text(json.dumps(shadow_payload, indent=2) + "\n", encoding="utf-8")
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(
         json.dumps({
             "clusters": clusters,
             "tracked": tracked,
             "candidates": candidates,
+            "model_version": selected_model_version,
+            "fallback": fallback,
+            "shadow": shadow,
         }),
         encoding="utf-8",
     )
@@ -123,6 +233,7 @@ def run_publish_command(args: argparse.Namespace) -> int:
         result["tracked"],
         embeddings,
         embedding_ids=embedding_ids,
+        model_version=result.get("model_version", "cosine-baseline"),
     )
     print(f"publish: {payload['n_stories']} stories")
     return 0
@@ -1387,6 +1498,15 @@ def build_parser() -> argparse.ArgumentParser:
     cluster_parser.add_argument("--state", default="data/state/stories_state.json")
     cluster_parser.add_argument("--settings", default="config/settings.yaml")
     cluster_parser.add_argument("--output", default="data/state/clusters.json")
+    cluster_parser.add_argument("--gbm", default="models/gbm.txt")
+    cluster_parser.add_argument("--calibrator", default="models/calibrator.json")
+    cluster_parser.add_argument("--model-card", default="models/model_card.json")
+    cluster_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    cluster_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    cluster_parser.add_argument("--splits", default="eval/gold/splits.json")
+    cluster_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    cluster_parser.add_argument("--cache", default="~/.cache/hst/phase4-primary.json")
+    cluster_parser.add_argument("--secondary-cache", default="~/.cache/hst/phase4-secondary.json")
     cluster_parser.add_argument(
         "--method",
         choices=("single", "average", "complete"),

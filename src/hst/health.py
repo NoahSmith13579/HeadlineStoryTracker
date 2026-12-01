@@ -22,6 +22,8 @@ def write_health(
     feeds: list[dict[str, Any]],
     quality: dict[str, float],
     clustering: dict[str, Any],
+    model_version: str = "cosine-baseline",
+    fallback: bool = False,
 ) -> dict[str, Any]:
     feed_models = [FeedHealth.model_validate(feed) for feed in feeds]
     payload = HealthFile(
@@ -35,6 +37,8 @@ def write_health(
         feeds=feed_models,
         quality=quality,
         clustering=clustering,
+        model_version=model_version,
+        fallback=fallback,
     ).model_dump(mode="json")
     write_json(path, payload)
     return payload
@@ -44,6 +48,9 @@ def update_clustering_health(
     data_dir: str | Path,
     clusters: list[list[str]],
     id_persistence: float,
+    *,
+    model_version: str = "cosine-baseline",
+    fallback: bool = False,
 ) -> dict[str, Any]:
     state_dir = Path(data_dir) / "state"
     health_path = state_dir / "health.json"
@@ -58,6 +65,8 @@ def update_clustering_health(
         ),
         "id_persistence": id_persistence,
     }
+    payload["model_version"] = model_version
+    payload["fallback"] = fallback
     payload = HealthFile.model_validate(payload).model_dump(mode="json")
     write_json(health_path, payload)
 

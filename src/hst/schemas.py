@@ -177,6 +177,8 @@ class HealthFile(StrictModel):
     feeds: list[FeedHealth]
     quality: dict
     clustering: dict
+    model_version: str = "cosine-baseline"
+    fallback: bool = False
 
 
 class MetricsFile(StrictModel):

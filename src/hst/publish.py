@@ -98,6 +98,7 @@ def publish(
     embeddings,
     window_hours: int = 72,
     embedding_ids: list[str] | None = None,
+    model_version: str = "cosine-baseline",
 ) -> dict:
     data_path = Path(data_dir)
     site_path = Path(site_dir)
@@ -203,7 +204,7 @@ def publish(
         payload = StoriesFile(
             generated_at=now.isoformat(timespec="seconds").replace("+00:00", "Z"),
             window_hours=window_hours,
-            model_version="cosine-baseline",
+            model_version=model_version,
             n_headlines_in_window=len(in_window),
             n_stories=len(top_stories),
             stories=top_stories,

@@ -49,7 +49,8 @@ async function main() {
     updated.textContent = `Last updated ${payload.generated_at} · ${payload.model_version}`;
     if (health) {
       healthRoot.textContent =
-        `Feeds ${health.run.n_feeds_ok} of ${health.run.n_feeds_total}`;
+        `Feeds ${health.run.n_feeds_ok} of ${health.run.n_feeds_total}` +
+        (health.fallback ? " · fallback active" : "");
     }
     storiesRoot.innerHTML = payload.stories.map((story) => `
       <article class="story">

@@ -42,6 +42,11 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hst-embedding-cache-v1
+      - name: Restore pair feature embedding caches
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/hst
+          key: hst-phase4-feature-cache-v1
       - name: Run pipeline
         working-directory: main
         env:
@@ -56,7 +61,10 @@ jobs:
           python -m hst cluster --data-dir "$DATA_DIR" \
             --embeddings "$RUNNER_TEMP/hst-embeddings.npy" \
             --state "$DATA_DIR/state/stories_state.json" \
-            --output "$RUNNER_TEMP/hst-clusters.json"
+            --output "$RUNNER_TEMP/hst-clusters.json" \
+            --gbm models/gbm.txt \
+            --calibrator models/calibrator.json \
+            --model-card models/model_card.json
           python -m hst publish --data-dir "$DATA_DIR" \
             --embeddings "$RUNNER_TEMP/hst-embeddings.npy" \
             --cluster-output "$RUNNER_TEMP/hst-clusters.json"
@@ -65,11 +73,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/headlines \
-            data/state/feed_state.json \
-            data/state/stories_state.json \
-            data/state/health.json \
-            data/state/health_history.jsonl
+          git add -A data/headlines data/state
           git diff --cached --quiet || git commit -m "Update headline data and pipeline state"
           git push origin data || (git fetch origin data && git rebase origin/data && git push origin data)
       - uses: actions/configure-pages@v5
