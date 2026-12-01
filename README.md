@@ -1,6 +1,7 @@
 # Headline Story Tracker
 
-An auditable static news story tracker. Phase 0 provides the repository scaffold and placeholder deployment.
+An auditable static news story tracker. The live cosine-baseline pipeline and Phase 3 gold-data,
+labeling, and evaluation tooling are implemented. The owner annotation gate is pending.
 
 ## Local setup
 
@@ -16,4 +17,5 @@ ruff check .
 ## Development
 
 The implementation is staged according to `Headline Story Tracker Agent Implementation Spec.md`.
-Later phases add ingestion, clustering, evaluation, and the live site.
+For snapshot generation and the local annotation UI, follow [the labeling guide](tools/label/README.md)
+and edit [the annotation guide](eval/gold/ANNOTATION_GUIDE.md) before labeling.

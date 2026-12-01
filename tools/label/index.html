@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Headline Story Tracker Labeling</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Headline Story Tracker Labeling</h1>
+        <p>Local-only annotation. Labels autosave in this browser; export your work regularly.</p>
+        <p class="notice">
+          Baseline-seeded stories are only a starting point. Story order is shuffled and similarity
+          scores are hidden to reduce anchoring.
+        </p>
+      </header>
+
+      <section class="file-tools" aria-label="Load and export files">
+        <label>Headline snapshot <input id="snapshot-file" type="file" accept=".jsonl,.txt"></label>
+        <label>Seed stories <input id="seed-file" type="file" accept=".jsonl,.txt"></label>
+        <label>Import story labels <input id="story-import" type="file" accept=".jsonl,.txt"></label>
+        <button id="story-export" type="button" disabled>Export stories.jsonl</button>
+        <span id="status" role="status" aria-live="polite">Load a snapshot and seed file to begin.</span>
+      </section>
+
+      <nav class="mode-tabs" aria-label="Annotation mode">
+        <button id="story-mode-button" type="button" aria-pressed="true">Story mode</button>
+        <button id="pair-mode-button" type="button" aria-pressed="false">Pair agreement mode</button>
+      </nav>
+
+      <section id="story-mode" aria-labelledby="story-mode-button">
+        <div class="review-progress">
+          <div class="review-progress-labels">
+            <strong id="review-progress-text">No stories loaded.</strong>
+            <span id="review-headline-count"></span>
+          </div>
+          <progress id="review-progress-bar" max="1" value="0" aria-label="Human-reviewed stories"></progress>
+        </div>
+        <div class="toolbar">
+          <label>Search story headlines
+            <input id="story-search" type="search" placeholder="Search headline text" disabled>
+          </label>
+          <label>Current story
+            <select id="story-select" disabled></select>
+          </label>
+          <label>Search target stories
+            <input id="target-search" type="search" placeholder="Search destination headline text" disabled>
+          </label>
+          <label>Target story
+            <select id="target-select" disabled></select>
+          </label>
+          <button id="previous-story-button" type="button" disabled title="Shortcut: P">Previous story (P)</button>
+          <button id="next-story-button" type="button" disabled title="Shortcut: N">Next story (N)</button>
+          <button id="next-unreviewed-button" type="button" disabled title="Shortcut: U">Next needs review (U)</button>
+          <button id="review-toggle-button" type="button" disabled title="Shortcut: V">Mark reviewed (V)</button>
+          <button id="move-button" type="button" disabled title="Shortcut: M">Move selected (M)</button>
+          <button id="split-button" type="button" disabled title="Shortcut: S">Split off (S)</button>
+          <button id="merge-button" type="button" disabled title="Shortcut: G">Merge into target (G)</button>
+          <button id="ambiguous-button" type="button" disabled title="Shortcut: A">Flag ambiguous (A)</button>
+          <button id="roundup-button" type="button" disabled title="Shortcut: R">Mark roundup (R)</button>
+        </div>
+        <p id="story-search-count" class="search-count" role="status" aria-live="polite"></p>
+        <p id="target-search-count" class="search-count" role="status" aria-live="polite"></p>
+        <p id="story-review-status" class="review-status" aria-live="polite"></p>
+        <p id="story-flags" class="flags"></p>
+        <div id="headline-list" class="headline-list" aria-live="polite"></div>
+        <p class="shortcuts">Review each story and mark it reviewed when its group looks right.
+          P/N navigate stories, U goes to the next story needing review, and V toggles review
+          status. Select one headline: M moves it, S splits it off, G merges into the target,
+          A toggles ambiguity, and R toggles roundup. Any label change marks affected stories as
+          needing review again.</p>
+      </section>
+
+      <section id="pair-mode" aria-labelledby="pair-mode-button" hidden>
+        <div class="toolbar">
+          <label>Agreement relabel file
+            <input id="pair-file" type="file" accept=".jsonl,.txt">
+          </label>
+          <button id="pair-export" type="button" disabled>Export relabels</button>
+          <button id="pair-previous" type="button" disabled>Previous</button>
+          <button id="pair-next" type="button" disabled>Next</button>
+          <span id="pair-position"></span>
+        </div>
+        <div id="pair-headlines" class="pair-headlines"></div>
+        <div class="pair-actions">
+          <button id="pair-same" type="button" disabled>Same story (1)</button>
+          <button id="pair-different" type="button" disabled>Different stories (2)</button>
+          <button id="pair-ambiguous" type="button" disabled>Ambiguous (A)</button>
+        </div>
+        <p class="shortcuts">The reference label and model score are never shown. Use 1 for same,
+          2 for different, and A for ambiguous.</p>
+      </section>
+    </main>
+    <script defer src="app.js"></script>
+  </body>
+</html>

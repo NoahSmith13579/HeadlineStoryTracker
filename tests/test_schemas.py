@@ -1,6 +1,8 @@
 import pytest
 
 from hst.schemas import (
+    AgreementRelabel,
+    BlockingCandidate,
     FeedHealth,
     HeadlineRecord,
     HealthFile,
@@ -8,7 +10,9 @@ from hst.schemas import (
     PairLabel,
     SourceConfig,
     StoriesFile,
+    StoryLabel,
     StoryObject,
+    make_pair_id,
 )
 
 
@@ -44,6 +48,15 @@ from hst.schemas import (
                 "first_seen_at": "2026-11-19T12:01:00Z",
                 "lang": "en",
                 "dup_of": None,
+            },
+        ),
+        (
+            BlockingCandidate,
+            {
+                "a_id": "a",
+                "b_id": "b",
+                "cosine": 0.8,
+                "time_gap_hours": 1.0,
             },
         ),
         (
@@ -138,5 +151,41 @@ from hst.schemas import (
     ],
 )
 def test_schema_round_trip(model, payload):
+    if model is PairLabel:
+        payload["pair_id"] = make_pair_id(payload["a_id"], payload["b_id"])
     instance = model.model_validate(payload)
     assert model.model_validate_json(instance.model_dump_json()) == instance
+
+
+def test_story_and_agreement_label_schemas():
+    story = StoryLabel(
+        story_id="story-1",
+        headline_ids=["a", "b"],
+        ambiguous=False,
+        roundup=True,
+        reviewed=True,
+    )
+    assert StoryLabel.model_validate_json(story.model_dump_json()) == story
+    assert StoryLabel(story_id="story-2", headline_ids=["c"]).reviewed is False
+
+    relabel = AgreementRelabel(
+        pair_id=make_pair_id("a", "b"),
+        a_id="a",
+        b_id="b",
+        ambiguous=True,
+    )
+    assert AgreementRelabel.model_validate_json(relabel.model_dump_json()) == relabel
+
+
+def test_pair_schema_rejects_noncanonical_pair_id():
+    with pytest.raises(ValueError, match="SHA-1"):
+        PairLabel(
+            pair_id="pair1",
+            a_id="a",
+            b_id="b",
+            label=1,
+            ambiguous=False,
+            label_source="human_pair",
+            round=1,
+            labeled_at="2026-11-19T12:00:00Z",
+        )

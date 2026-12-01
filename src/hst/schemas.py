@@ -1,6 +1,12 @@
+from hashlib import sha1
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+def make_pair_id(a_id: str, b_id: str) -> str:
+    a_id, b_id = sorted((a_id, b_id))
+    return sha1(f"{a_id}|{b_id}".encode()).hexdigest()
 
 
 class StrictModel(BaseModel):
@@ -59,6 +65,66 @@ class PairLabel(StrictModel):
         if a_id is not None and a_id >= value:
             raise ValueError("a_id must be less than b_id")
         return value
+
+    @model_validator(mode="after")
+    def validate_pair_id(self):
+        expected = make_pair_id(self.a_id, self.b_id)
+        if self.pair_id != expected:
+            raise ValueError("pair_id must be the SHA-1 of the ordered headline IDs")
+        return self
+
+
+class StoryLabel(StrictModel):
+    story_id: str = Field(min_length=1)
+    headline_ids: list[str] = Field(min_length=1)
+    ambiguous: bool = False
+    roundup: bool = False
+    reviewed: bool = False
+
+    @field_validator("headline_ids")
+    @classmethod
+    def validate_headline_ids(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)):
+            raise ValueError("headline_ids must not contain duplicates")
+        return value
+
+
+class AgreementRelabel(StrictModel):
+    pair_id: str
+    a_id: str
+    b_id: str
+    label: Literal[0, 1] | None = None
+    ambiguous: bool = False
+
+    @field_validator("b_id")
+    @classmethod
+    def validate_order(cls, value: str, info) -> str:
+        a_id = info.data.get("a_id")
+        if a_id is not None and a_id >= value:
+            raise ValueError("a_id must be less than b_id")
+        return value
+
+    @model_validator(mode="after")
+    def validate_pair_id(self):
+        expected = make_pair_id(self.a_id, self.b_id)
+        if self.pair_id != expected:
+            raise ValueError("pair_id must be the SHA-1 of the ordered headline IDs")
+        if self.ambiguous and self.label is not None:
+            raise ValueError("ambiguous relabels must not have a binary label")
+        return self
+
+
+class BlockingCandidate(StrictModel):
+    a_id: str
+    b_id: str
+    cosine: float = Field(ge=-1, le=1)
+    time_gap_hours: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_order(self):
+        if self.a_id >= self.b_id:
+            raise ValueError("a_id must be less than b_id")
+        return self
 
 
 class StoryHeadline(StrictModel):

@@ -121,10 +121,250 @@ def run_publish_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_labeling_snapshot_command(args: argparse.Namespace) -> int:
+    from datetime import date
+
+    from hst.labeling.io import write_jsonl
+    from hst.labeling.snapshot import select_snapshot
+    from hst.publish import read_headlines
+    from hst.schemas import HeadlineRecord
+
+    selected = select_snapshot(
+        read_headlines(args.data_dir),
+        date.fromisoformat(args.start),
+        date.fromisoformat(args.end),
+        limit=args.limit,
+    )
+    write_jsonl(args.output, selected, HeadlineRecord)
+    print(f"labeling snapshot: wrote {len(selected)} headlines to {args.output}")
+    return 0
+
+
+def run_labeling_seed_command(args: argparse.Namespace) -> int:
+    from hst.config import load_settings
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.labeling.seed import seed_stories
+    from hst.schemas import BlockingCandidate, HeadlineRecord, StoryLabel
+
+    settings = load_settings(args.settings)
+    headlines = read_jsonl(args.snapshot, HeadlineRecord)
+    stories, candidates = seed_stories(
+        headlines,
+        str(Path(args.cache).expanduser()),
+        k=settings["blocking_k"],
+        window_hours=settings["window_hours"],
+        tau=settings["tau_baseline"],
+    )
+    write_jsonl(args.stories, stories, StoryLabel)
+    write_jsonl(args.candidates, candidates, BlockingCandidate)
+    print(
+        f"labeling seed: wrote {len(stories)} stories and "
+        f"{len(candidates)} blocking candidates"
+    )
+    return 0
+
+
+def run_labeling_export_command(args: argparse.Namespace) -> int:
+    from hst.labeling.export import export_story_pairs
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.schemas import HeadlineRecord, PairLabel, StoryLabel
+
+    headlines = read_jsonl(args.snapshot, HeadlineRecord)
+    stories = read_jsonl(args.stories, StoryLabel)
+    candidates = read_jsonl(args.candidates)
+    pairs = export_story_pairs(
+        stories,
+        candidates,
+        [headline["id"] for headline in headlines],
+    )
+    write_jsonl(args.output, pairs, PairLabel)
+    print(f"labeling export: wrote {len(pairs)} pairs to {args.output}")
+    return 0
+
+
+def run_labeling_agreement_sample_command(args: argparse.Namespace) -> int:
+    from hst.eval.agreement import sample_agreement_pairs
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.schemas import AgreementRelabel, BlockingCandidate, PairLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    excluded_pair_ids = set()
+    if args.exclude:
+        excluded_pair_ids = {
+            relabel["pair_id"]
+            for relabel in read_jsonl(args.exclude, AgreementRelabel)
+        }
+    relabels = sample_agreement_pairs(
+        pairs,
+        candidates,
+        per_class=args.per_class,
+        seed=args.seed,
+        exclude_pair_ids=excluded_pair_ids,
+    )
+    write_jsonl(args.output, relabels, AgreementRelabel)
+    print(
+        f"labeling agreement-sample: wrote {len(relabels)} blank relabels "
+        f"using seed {args.seed}"
+    )
+    return 0
+
+
+def run_eval_agreement_command(args: argparse.Namespace) -> int:
+    from hst.eval.agreement import agreement_metrics, write_disagreements
+    from hst.eval.run_eval import update_metrics_file
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import AgreementRelabel, PairLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    relabels = read_jsonl(args.relabels, AgreementRelabel)
+    result = agreement_metrics(pairs, relabels, n_bootstrap=args.bootstrap)
+    write_disagreements(args.disagreements_csv, pairs, relabels)
+    update_metrics_file(args.metrics, "agreement", result)
+    print(
+        f"eval agreement: raw agreement {result['raw_agreement']:.3f}; "
+        f"Cohen's kappa {result['cohens_kappa']}"
+    )
+    return 0
+
+
+def run_eval_blocking_recall_command(args: argparse.Namespace) -> int:
+    from hst.eval.run_eval import blocking_recall_metrics, update_metrics_file
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import BlockingCandidate, StoryLabel
+
+    stories = read_jsonl(args.stories, StoryLabel)
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    result = blocking_recall_metrics(
+        stories,
+        candidates,
+        n_bootstrap=args.bootstrap,
+    )
+    update_metrics_file(args.metrics, "blocking_recall", result)
+    print(
+        f"eval blocking-recall: {result['value']:.3f} "
+        f"(95% CI {result['ci_95'][0]:.3f}-{result['ci_95'][1]:.3f})"
+    )
+    return 0
+
+
+def run_eval_splits_command(args: argparse.Namespace) -> int:
+    import json
+    from datetime import date
+
+    from hst.eval.splits import group_split, phase4_splits, temporal_split
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import HeadlineRecord, PairLabel, StoryLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    if args.mode in ("group", "phase4"):
+        stories = read_jsonl(args.stories, StoryLabel)
+        story_by_headline = {}
+        for story in stories:
+            for headline_id in story["headline_ids"]:
+                if headline_id in story_by_headline:
+                    raise ValueError(f"headline {headline_id} appears in multiple story labels")
+                story_by_headline[headline_id] = story["story_id"]
+        if args.mode == "phase4":
+            headlines = read_jsonl(args.snapshot, HeadlineRecord)
+            headline_times = {
+                headline["id"]: headline["published_at"] or headline["first_seen_at"]
+                for headline in headlines
+            }
+            cutoff = date.fromisoformat(args.cutoff) if args.cutoff else None
+            split = phase4_splits(
+                pairs,
+                story_by_headline,
+                headline_times,
+                validation_fraction=args.validation_fraction,
+                test_fraction=args.test_fraction,
+                seed=args.seed,
+                cutoff=cutoff,
+            )
+        else:
+            split = group_split(
+                pairs,
+                story_by_headline,
+                test_fraction=args.test_fraction,
+            )
+    else:
+        if not args.cutoff:
+            raise ValueError("--cutoff is required when --mode temporal")
+        headlines = read_jsonl(args.snapshot, HeadlineRecord)
+        headline_times = {
+            headline["id"]: headline["published_at"] or headline["first_seen_at"]
+            for headline in headlines
+        }
+        split = temporal_split(pairs, headline_times, date.fromisoformat(args.cutoff))
+    if args.mode == "phase4":
+        group = split["group"]
+        temporal = split["temporal"]
+        result = {
+            "mode": "phase4",
+            "seed": split["seed"],
+            "group": {
+                "story_assignment": group["story_assignment"],
+                "train_pair_ids": [pair["pair_id"] for pair in group["train"]],
+                "validation_pair_ids": [
+                    pair["pair_id"] for pair in group["validation"]
+                ],
+                "test_pair_ids": [pair["pair_id"] for pair in group["test"]],
+                "excluded_pair_ids": [pair["pair_id"] for pair in group["excluded"]],
+                "train_story_ids": group["train_story_ids"],
+                "validation_story_ids": group["validation_story_ids"],
+                "test_story_ids": group["test_story_ids"],
+            },
+            "temporal": {
+                "cutoff": temporal["cutoff"],
+                "test_period_start": temporal["test_period_start"],
+                "story_assignment": temporal["story_assignment"],
+                "train_pair_ids": [pair["pair_id"] for pair in temporal["train"]],
+                "test_pair_ids": [pair["pair_id"] for pair in temporal["test"]],
+                "excluded_pair_ids": [
+                    pair["pair_id"] for pair in temporal["excluded"]
+                ],
+                "train_story_ids": temporal["train_story_ids"],
+                "test_story_ids": temporal["test_story_ids"],
+                "excluded_story_ids": temporal["excluded_story_ids"],
+            },
+        }
+    else:
+        result = {
+            "mode": args.mode,
+            "train_pair_ids": [pair["pair_id"] for pair in split["train"]],
+            "test_pair_ids": [pair["pair_id"] for pair in split["test"]],
+            "excluded_pair_ids": [pair["pair_id"] for pair in split["excluded"]],
+        }
+        if args.mode == "group":
+            result["train_story_ids"] = split["train_story_ids"]
+            result["test_story_ids"] = split["test_story_ids"]
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if args.mode == "phase4":
+        print(
+            "eval splits: "
+            f"group {len(result['group']['train_pair_ids'])} train, "
+            f"{len(result['group']['validation_pair_ids'])} validation, "
+            f"{len(result['group']['test_pair_ids'])} test, "
+            f"{len(result['group']['excluded_pair_ids'])} excluded; "
+            f"temporal {len(result['temporal']['train_pair_ids'])} train, "
+            f"{len(result['temporal']['test_pair_ids'])} test, "
+            f"{len(result['temporal']['excluded_pair_ids'])} excluded "
+            f"(cutoff {result['temporal']['cutoff']})"
+        )
+    else:
+        print(
+            f"eval splits: {len(result['train_pair_ids'])} train, "
+            f"{len(result['test_pair_ids'])} test, {len(result['excluded_pair_ids'])} excluded"
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m hst")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ("ingest", "embed", "cluster", "publish", "labeling", "eval"):
+    for name in ("ingest", "embed", "cluster", "publish"):
         subparser = subparsers.add_parser(name)
         subparser.set_defaults(handler=stub_command(name))
     ingest_parser = subparsers.choices["ingest"]
@@ -152,6 +392,89 @@ def build_parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--cluster-output", default="data/state/clusters.json")
     publish_parser.add_argument("--site-dir", default="site")
     publish_parser.set_defaults(handler=run_publish_command)
+
+    labeling_parser = subparsers.add_parser("labeling")
+    labeling_subparsers = labeling_parser.add_subparsers(
+        dest="labeling_command",
+        required=True,
+    )
+    snapshot_parser = labeling_subparsers.add_parser("snapshot")
+    snapshot_parser.add_argument("--start", required=True, help="inclusive UTC date, YYYY-MM-DD")
+    snapshot_parser.add_argument("--end", required=True, help="inclusive UTC date, YYYY-MM-DD")
+    snapshot_parser.add_argument("--data-dir", default="data")
+    snapshot_parser.add_argument("--output", default="eval/gold/headlines_snapshot.jsonl")
+    snapshot_parser.add_argument("--limit", type=int, default=1000)
+    snapshot_parser.set_defaults(handler=run_labeling_snapshot_command)
+    seed_parser = labeling_subparsers.add_parser("seed")
+    seed_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    seed_parser.add_argument("--settings", default="config/settings.yaml")
+    seed_parser.add_argument("--cache", default="~/.cache/hst/embedding-cache.json")
+    seed_parser.add_argument("--stories", default="eval/gold/stories_seed.jsonl")
+    seed_parser.add_argument("--candidates", default="eval/gold/blocking_candidates.jsonl")
+    seed_parser.set_defaults(handler=run_labeling_seed_command)
+    export_parser = labeling_subparsers.add_parser("export")
+    export_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    export_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    export_parser.add_argument("--candidates", default="eval/gold/blocking_candidates.jsonl")
+    export_parser.add_argument("--output", default="eval/gold/pairs.jsonl")
+    export_parser.set_defaults(handler=run_labeling_export_command)
+    agreement_sample_parser = labeling_subparsers.add_parser("agreement-sample")
+    agreement_sample_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    agreement_sample_parser.add_argument(
+        "--candidates",
+        default="eval/gold/blocking_candidates.jsonl",
+    )
+    agreement_sample_parser.add_argument("--output", default="eval/gold/agreement_relabel.jsonl")
+    agreement_sample_parser.add_argument("--per-class", type=int, default=50)
+    agreement_sample_parser.add_argument("--seed", type=int, default=1337)
+    agreement_sample_parser.add_argument(
+        "--exclude",
+        help="agreement relabel JSONL whose pair IDs must not be sampled again",
+    )
+    agreement_sample_parser.set_defaults(handler=run_labeling_agreement_sample_command)
+
+    eval_parser = subparsers.add_parser("eval")
+    eval_subparsers = eval_parser.add_subparsers(dest="eval_command", required=True)
+    agreement_parser = eval_subparsers.add_parser("agreement")
+    agreement_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    agreement_parser.add_argument(
+        "--relabels",
+        default="eval/gold/agreement_relabel.jsonl",
+    )
+    agreement_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    agreement_parser.add_argument(
+        "--disagreements-csv",
+        default="eval/gold/disagreements.csv",
+    )
+    agreement_parser.add_argument("--bootstrap", type=int, default=2000)
+    agreement_parser.set_defaults(handler=run_eval_agreement_command)
+    blocking_parser = eval_subparsers.add_parser("blocking-recall")
+    blocking_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    blocking_parser.add_argument(
+        "--candidates",
+        default="eval/gold/blocking_candidates.jsonl",
+    )
+    blocking_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    blocking_parser.add_argument("--bootstrap", type=int, default=2000)
+    blocking_parser.set_defaults(handler=run_eval_blocking_recall_command)
+    splits_parser = eval_subparsers.add_parser("splits")
+    splits_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    splits_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    splits_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    splits_parser.add_argument(
+        "--mode",
+        choices=("group", "temporal", "phase4"),
+        default="group",
+    )
+    splits_parser.add_argument("--test-fraction", type=float, default=0.2)
+    splits_parser.add_argument("--validation-fraction", type=float, default=0.2)
+    splits_parser.add_argument("--seed", type=int, default=1337)
+    splits_parser.add_argument(
+        "--cutoff",
+        help="temporal cutoff date, YYYY-MM-DD (phase4 defaults to the latest ISO week)",
+    )
+    splits_parser.add_argument("--output", default="eval/gold/splits.json")
+    splits_parser.set_defaults(handler=run_eval_splits_command)
     return parser
 
 

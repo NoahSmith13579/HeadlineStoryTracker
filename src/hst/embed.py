@@ -24,7 +24,20 @@ def encode_titles(titles: list[str], cache_path: str | Path) -> np.ndarray:
 
     missing = [title for title in titles if title_hash(title) not in records]
     if missing:
-        from sentence_transformers import SentenceTransformer
+        try:
+            from sentence_transformers import SentenceTransformer
+        except (ModuleNotFoundError, RuntimeError) as exc:
+            cause: BaseException | None = exc
+            while cause is not None:
+                if "operator torchvision::nms does not exist" in str(cause):
+                    raise RuntimeError(
+                        "The installed torchvision build is incompatible with PyTorch. "
+                        "Headline Story Tracker uses text-only embeddings and does not need "
+                        "torchvision. Remove torchvision from this environment or install a "
+                        "build matching PyTorch, then retry."
+                    ) from exc
+                cause = cause.__cause__ or cause.__context__
+            raise
 
         model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
         unique_missing = list(dict.fromkeys(missing))

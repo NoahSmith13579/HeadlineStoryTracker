@@ -1,0 +1,26 @@
+{
+  "agreement": {
+    "raw_agreement": 0.44,
+    "raw_agreement_ci": [
+      0.34,
+      0.54
+    ],
+    "cohens_kappa": -0.12,
+    "cohens_kappa_ci": [
+      -0.29088781641626377,
+      0.05535881473195259
+    ],
+    "n": 100,
+    "n_ambiguous": 0,
+    "n_bootstrap_valid_kappa": 2000,
+    "model_version": "human_story"
+  },
+  "blocking_recall": null,
+  "pair_level": null,
+  "cluster_level": null,
+  "calibration": null,
+  "ablations": null,
+  "learning_curve": null,
+  "drift": null,
+  "live_audit": null
+}

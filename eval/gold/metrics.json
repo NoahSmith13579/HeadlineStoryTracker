@@ -1,0 +1,35 @@
+{
+  "agreement": {
+    "raw_agreement": 0.75,
+    "raw_agreement_ci": [
+      0.66,
+      0.84
+    ],
+    "cohens_kappa": 0.31842966194111233,
+    "cohens_kappa_ci": [
+      0.1289090155059204,
+      0.5084312798498192
+    ],
+    "n": 100,
+    "n_ambiguous": 0,
+    "n_bootstrap_valid_kappa": 2000,
+    "model_version": "human_story"
+  },
+  "blocking_recall": {
+    "value": 0.7839771101573677,
+    "ci_95": [
+      0.6392160820549624,
+      0.9340731478587058
+    ],
+    "n": 699,
+    "n_stories": 96,
+    "model_version": "cosine-blocking-v1"
+  },
+  "pair_level": null,
+  "cluster_level": null,
+  "calibration": null,
+  "ablations": null,
+  "learning_curve": null,
+  "drift": null,
+  "live_audit": null
+}

@@ -1,3 +1,4 @@
+import builtins
 import json
 import sys
 from datetime import UTC, datetime, timedelta
@@ -46,6 +47,23 @@ def test_encode_titles_does_not_hide_model_failures(tmp_path, monkeypatch):
     module.SentenceTransformer = BrokenModel
     monkeypatch.setitem(sys.modules, "sentence_transformers", module)
     with pytest.raises(RuntimeError, match="model unavailable"):
+        encode_titles(["headline"], tmp_path / "embeddings.json")
+
+
+def test_encode_titles_explains_mismatched_torchvision(tmp_path, monkeypatch):
+    cause = RuntimeError("operator torchvision::nms does not exist")
+    error = ModuleNotFoundError("Could not import module 'PreTrainedModel'")
+    error.__cause__ = cause
+
+    original_import = builtins.__import__
+
+    def broken_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "sentence_transformers":
+            raise error
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", broken_import)
+    with pytest.raises(RuntimeError, match="does not need torchvision"):
         encode_titles(["headline"], tmp_path / "embeddings.json")
 
 
