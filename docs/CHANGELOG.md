@@ -66,3 +66,16 @@
 - Recorded B-cubed F1 of 0.9536 for LightGBM average linkage on group test and 0.9889 on temporal holdout; persisted full metrics and intervals in the evaluation outputs.
 - Completed 336 hourly replay iterations for each method over Nov 17–30 and persisted per-method runtime and stability summaries.
 - Refreshed five labeled chaining examples with headline titles and cached repeated pair features during LightGBM replay.
+
+## 2026-12-01 - Phase 6 implementation
+
+- Added a Colab cross-encoder notebook for fixed-split training with three seeds and documented five-fold grouped OOF stacking.
+- Added lazy CPU batch inference, dynamic int8 quantization support, latency measurement, and a GitHub Release publication script.
+- Added grouped OOF leakage assertions and cross-encoder feature stacking helpers.
+- Added `cross_encoder_level` metric/model-card integration and the `python -m hst cross-encoder` scoring command.
+- No cross-encoder weights or measured training metrics are committed; owner-run training and release publication remain a human gate.
+- Added local CPU/CUDA training via `python -m hst train-cross-encoder`; the notebook now only launches the same local CLI.
+- Expanded grouped OOF generation to score cross-fold negative pairs using models that exclude both endpoint folds, enabling complete training-pair coverage without endpoint-story leakage.
+- Added `hst eval stack` to train LightGBM with complete grouped OOF scores, validate calibration and thresholds on group validation, and report group-test and clean-subset metrics with story-bootstrap intervals.
+- Added CPU FP32/dynamic-int8 latency and quality benchmarking per 5,000 candidate pairs, plus group-test cluster-level evaluation for cross-encoder, LightGBM, and stacked scorers.
+- Converted one-logit cross-encoder outputs to sigmoid probabilities before scoring; added a reuse-final-model option to regenerate OOF scores without replacing published weights.

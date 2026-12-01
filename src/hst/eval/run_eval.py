@@ -17,6 +17,7 @@ METRIC_KEYS = (
     "blocking_recall",
     "pair_level",
     "cluster_level",
+    "cross_encoder_level",
     "calibration",
     "ablations",
     "learning_curve",

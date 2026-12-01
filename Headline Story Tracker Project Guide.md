@@ -46,7 +46,7 @@ RSS feeds (25-40 outlets)
 | --- | --- | --- | --- |
 | Ingest, cluster, publish | GitHub Actions | hourly at minute 30 UTC | headline files on `data`, site JSON on Pages |
 | Retrain and evaluate | GitHub Actions | weekly | `metrics.json`, a candidate model |
-| Cross-encoder fine-tuning | Colab GPU | when you run it | weights as a release asset |
+| Cross-encoder fine-tuning | Your local machine (CUDA preferred, CPU fallback) | when you run it | weights as a release asset |
 | Labeling | Your browser, local | when you label | gold files in `eval/gold/` |
 | Site | Visitor's browser | on page load | renders the static JSON |
 
@@ -209,7 +209,7 @@ Aim for 2,500-4,000 words as the README or a standalone post, with the live site
 | 3 | Review and finalize the annotation guide | 1 hour |
 | 3 | Re-label 100 pairs after waiting 3-7 days | 30-45 minutes |
 | 4 | Fill the cause column for about 100 error rows | 1 hour |
-| 6 | Run the Colab notebook and publish the weights | 1-2 hours |
+| 6 | Run `python -m hst train-cross-encoder --device auto` locally and publish the weights | varies by hardware |
 | 7 | Review the shadow-mode comparison and promote | 30 minutes |
 | 8 | Weekly audit labeling, plus a one-time 50-pair weak-label audit | about 15 minutes per week, and 30 minutes once |
 | 9 | Write the narrative sections and choose a license | 6-10 hours |

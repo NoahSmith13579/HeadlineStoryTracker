@@ -7,7 +7,7 @@
 Read this section fully before writing code.
 
 1. Build one phase at a time, in order. Do not begin a phase until the previous phase's acceptance criteria pass and the owner confirms.
-2. Each phase has a Goal, Tasks, Files, and Acceptance criteria. A **HUMAN GATE** marks work only the owner can do (labeling, approving sources, changing repo settings, running Colab). When you reach one, stop, summarize what you built, and give the owner exact instructions.
+2. Each phase has a Goal, Tasks, Files, and Acceptance criteria. A **HUMAN GATE** marks work only the owner can do (labeling, approving sources, changing repo settings, or running local model training). When you reach one, stop, summarize what you built, and give the owner exact instructions.
 3. Do not add scope. If something is ambiguous, choose the simplest option consistent with this spec, log it in `docs/DECISIONS.md` (date, decision, reason), and continue.
 4. Every phase ends with passing `pytest`, clean `ruff check`, an entry in `docs/CHANGELOG.md`, and a report to the owner using the template in Appendix A.
 5. Determinism: one `SEED = 1337` in `src/hst/config.py`, used everywhere. Pin dependencies.
@@ -42,7 +42,7 @@ The ML core is a **learned pairwise same-story classifier**, P(same story | head
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2`, L2-normalized. Never committed. Recompute, or restore with `actions/cache`. |
 | NER | spaCy `en_core_web_sm`. |
 | Classical models | scikit-learn, LightGBM, SHAP (offline only). Isotonic calibration. |
-| Cross-encoder | MiniLM-class model fine-tuned offline in Colab. Weights are a GitHub Release asset that the workflow downloads and caches. Not stored in git. |
+| Cross-encoder | MiniLM-class model fine-tuned locally (CUDA preferred, CPU fallback) using the `hst train-cross-encoder` CLI. An optional notebook launches the same command. Weights are a GitHub Release asset that the workflow downloads and caches. Not stored in git. |
 | Clustering | `scipy.cluster.hierarchy` average linkage on distance = 1 - P, run per connected component of the candidate-pair graph (never a full N x N matrix). |
 | Schedules | `pipeline.yml` hourly at minute 30 UTC (`30 * * * *`, configurable). `weekly.yml` on Sundays. Cron can run late, so every stage must be idempotent. Use a `concurrency` group so runs never overlap. |
 | Keepalive | Scheduled workflows on public repos are disabled after 60 days without repository activity. Add a keepalive step (for example re-enabling the workflow with `gh workflow enable`, or a pinned keepalive action) and verify it works during the first month. |
@@ -72,7 +72,7 @@ The ML core is a **learned pairwise same-story classifier**, P(same story | head
 ├── eval/gold/                 # headlines_snapshot.jsonl pairs.jsonl stories.jsonl ANNOTATION_GUIDE.md
 ├── models/                    # small committed artifacts + model_card.json
 ├── site/                      # index.html model.html app.js style.css vendor/
-├── notebooks/                 # Colab notebooks for offline training
+├── notebooks/                 # optional notebook launchers for local offline training
 ├── tests/  docs/  pyproject.toml  requirements.txt  README.md
 ```
 
@@ -281,8 +281,8 @@ Define each as a `pydantic` model in `schemas.py`. Validate on every write. File
 
 **Tasks**
 
-1. **Notebook.** `notebooks/train_cross_encoder.ipynb` for Colab with a GPU. It loads `pairs.jsonl`, the snapshot, and `splits.json`, and fine-tunes a MiniLM-class cross-encoder with binary cross-entropy. Early stopping on validation PR-AUC. Run 3 seeds and report the spread.
-2. **Out-of-fold scores.** To stack without leakage, train 5 grouped-fold cross-encoders and use out-of-fold scores for every training pair. Add a test asserting no pair's score came from a model that saw that pair's story. Document the compute cost.
+1. **Local training.** `python -m hst train-cross-encoder` loads `pairs.jsonl`, the snapshot, and `splits.json`, then fine-tunes a MiniLM-class cross-encoder with binary cross-entropy. Select the device automatically (CUDA when available, CPU otherwise), early-stop on validation PR-AUC, run 3 seeds, and report the spread. `notebooks/train_cross_encoder.ipynb` is an optional launcher for this same command; training must not depend on a notebook.
+2. **Out-of-fold scores.** To stack without leakage, assign stories to 5 folds and train one exclusion model for each distinct one-fold or two-fold endpoint-fold combination (up to 15 models). Use each model to score pairs whose endpoint stories are in its excluded fold set, so every training pair has an out-of-fold score. Add a test asserting no pair's score came from a model that saw either endpoint story. Document the compute cost.
 3. **Release.** Provide `scripts/publish_model.sh` (uses `gh release create`) to upload the final weights as a release asset. Do not store weights in git.
 4. **`models/cross_encoder.py`.** CPU batch inference loading from the cached release asset. Measure latency per 5,000 pairs. Evaluate dynamic int8 quantization and report any quality loss.
 5. **Stack.** Add the cross-encoder score as a LightGBM feature. Recalibrate.
@@ -290,7 +290,7 @@ Define each as a `pydantic` model in `schemas.py`. Validate on every write. File
 7. **Optional stretch:** fine-tune the bi-encoder with MultipleNegativesRankingLoss using hard negatives (same event type, different event). Evaluate as a replacement for the cosine feature.
 8. Update `metrics.json` and `model_card.json`.
 
-**HUMAN GATE:** the owner runs the notebook on Colab following the agent's step-by-step instructions, then runs the publish script.
+**HUMAN GATE:** the owner runs `python -m hst train-cross-encoder --device auto` locally, reviews the results, then runs the publish script. CPU-only runs are supported but may take substantially longer.
 
 **Acceptance**
 

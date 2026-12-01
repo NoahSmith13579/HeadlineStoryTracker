@@ -6,6 +6,7 @@ __pycache__/
 .env
 *.egg-info/
 models/cache/
+/scratch/
 *.weight
 /data/
 /eval/gold/dis*

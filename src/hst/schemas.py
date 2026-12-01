@@ -184,6 +184,7 @@ class MetricsFile(StrictModel):
     blocking_recall: dict | None = None
     pair_level: dict | None = None
     cluster_level: dict | None = None
+    cross_encoder_level: dict | None = None
     calibration: dict | None = None
     ablations: dict | None = None
     learning_curve: dict | None = None

@@ -680,6 +680,479 @@ def run_eval_pair_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_phase6_benchmark_command(args: argparse.Namespace) -> int:
+    import json
+    import os
+    import platform
+    import sys
+    from pathlib import Path
+
+    import torch
+
+    from hst.eval.phase6_benchmark import benchmark_phase6_cross_encoder
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import BlockingCandidate, HeadlineRecord, PairLabel, StoryLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    snapshot = read_jsonl(args.snapshot, HeadlineRecord)
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {}
+    for story in stories:
+        for headline_id in story["headline_ids"]:
+            if headline_id in story_by_headline:
+                raise ValueError(f"headline {headline_id} appears in multiple story labels")
+            story_by_headline[headline_id] = story["story_id"]
+    model_card = json.loads(Path(args.cross_encoder_model_card).read_text(encoding="utf-8"))
+    split_payload = json.loads(Path(args.splits).read_text(encoding="utf-8"))
+    report = benchmark_phase6_cross_encoder(
+        pairs,
+        candidates,
+        {headline["id"]: headline for headline in snapshot},
+        story_by_headline,
+        split_payload,
+        args.model,
+        args.output,
+        latency_pairs=args.latency_pairs,
+        batch_size=args.batch_size,
+        latency_repeats=args.latency_repeats,
+        max_length=(
+            args.max_length
+            if args.max_length is not None
+            else model_card["training_protocol"].get("max_length", 128)
+        ),
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+    report["selected_seed"] = model_card["selected_seed"]
+    report["model_version"] = model_card["model_version"]
+    report["environment"] = {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "processor": platform.processor(),
+        "logical_cpu_count": os.cpu_count(),
+        "torch": torch.__version__,
+    }
+    benchmark_path = Path(args.output) / "phase6_inference_benchmark.json"
+    benchmark_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    model_card["training_protocol"]["score_output_transform"] = "sigmoid_single_logit"
+    model_card["phase6_inference_benchmark_path"] = str(benchmark_path)
+    Path(args.cross_encoder_model_card).write_text(
+        json.dumps(model_card, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        "phase6 benchmark: "
+        f"FP32={report['latency_per_5000_candidates']['fp32']['median_seconds']:.2f}s; "
+        f"INT8={report['latency_per_5000_candidates']['dynamic_int8']['median_seconds']:.2f}s "
+        "per 5,000 candidates; "
+        f"test AP delta={report['quality']['average_precision_difference_int8_minus_fp32']:+.4f}"
+    )
+    return 0
+
+
+def run_eval_stack_command(args: argparse.Namespace) -> int:
+    import json
+    from collections import defaultdict
+    from hashlib import sha256
+    from pathlib import Path
+
+    from hst.embed import encode_titles
+    from hst.eval.pair import validate_pair_partitions
+    from hst.eval.phase6 import (
+        evaluate_phase6_clusters,
+        fit_and_evaluate_phase6_stack,
+    )
+    from hst.eval.run_eval import update_metrics_file
+    from hst.features import FEATURE_NAMES, PairFeatureExtractor
+    from hst.labeling.io import read_jsonl
+    from hst.models.calibrate import reliability_diagram
+    from hst.models.cross_encoder import build_stacked_features
+    from hst.schemas import (
+        AgreementRelabel,
+        BlockingCandidate,
+        HeadlineRecord,
+        PairLabel,
+        StoryLabel,
+        make_pair_id,
+    )
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    headlines = {
+        row["id"]: row
+        for row in read_jsonl(args.snapshot, HeadlineRecord)
+    }
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {}
+    for story in stories:
+        for headline_id in story["headline_ids"]:
+            if headline_id in story_by_headline:
+                raise ValueError(f"headline {headline_id} appears in multiple story labels")
+            story_by_headline[headline_id] = story["story_id"]
+
+    split_path = Path(args.splits)
+    split_file_hash = sha256(split_path.read_bytes()).hexdigest()
+    split_payload = json.loads(split_path.read_text(encoding="utf-8"))
+    model_card_path = Path(args.model_card)
+    phase4_card = json.loads(model_card_path.read_text(encoding="utf-8"))
+    cross_encoder_card = json.loads(
+        Path(args.cross_encoder_model_card).read_text(encoding="utf-8")
+    )
+    if phase4_card.get("split_file_hash") != split_file_hash:
+        raise ValueError("Phase 4 model card was trained with a different fixed split")
+    if phase4_card.get("training_data_hash") != cross_encoder_card.get("training_data_hash"):
+        raise ValueError("Phase 4 and cross-encoder model cards reference different training data")
+    pairs_by_id = {pair["pair_id"]: pair for pair in pairs}
+    if len(pairs_by_id) != len(pairs):
+        raise ValueError("gold pair file contains duplicate pair IDs")
+    validate_pair_partitions(pairs_by_id, split_payload, story_by_headline)
+    group = split_payload["group"]
+    expected_final_source = f"seed_{cross_encoder_card['selected_seed']}"
+
+    def select_pairs(pair_ids: list[str]) -> list[dict[str, Any]]:
+        missing = set(pair_ids) - set(pairs_by_id)
+        if missing:
+            raise ValueError(f"fixed split references missing pair IDs: {sorted(missing)[:5]}")
+        return [pairs_by_id[pair_id] for pair_id in pair_ids]
+
+    train_pairs = select_pairs(group["train_pair_ids"])
+    validation_pairs = select_pairs(group["validation_pair_ids"])
+    test_pairs = select_pairs(group["test_pair_ids"])
+    cross_encoder_protocol = cross_encoder_card["training_protocol"]
+    if (
+        cross_encoder_protocol["grouped_oof_train_pairs_scored"] != len(train_pairs)
+        or cross_encoder_protocol["grouped_oof_train_pair_coverage"] != 1.0
+    ):
+        raise ValueError("cross-encoder model card does not confirm complete grouped OOF coverage")
+
+    score_rows_by_partition: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    with Path(args.cross_encoder_scores).open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            partition = row["partition"]
+            pair_id = row["pair_id"]
+            if pair_id in score_rows_by_partition[partition]:
+                raise ValueError(
+                    f"duplicate cross-encoder score for {partition} pair {pair_id}"
+                )
+            score_rows_by_partition[partition][pair_id] = row
+
+    def scores_for(
+        partition: str,
+        partition_pairs: list[dict[str, Any]],
+        expected_source: str | None = None,
+    ) -> list[float]:
+        rows = score_rows_by_partition[partition]
+        expected_ids = {pair["pair_id"] for pair in partition_pairs}
+        if set(rows) != expected_ids:
+            missing = expected_ids - set(rows)
+            extra = set(rows) - expected_ids
+            raise ValueError(
+                f"{partition} cross-encoder score IDs differ from fixed split "
+                f"(missing={len(missing)}, extra={len(extra)})"
+            )
+        if expected_source and any(
+            row["score_source"] != expected_source for row in rows.values()
+        ):
+            raise ValueError(f"{partition} scores must come from {expected_source}")
+        return [float(rows[pair["pair_id"]]["cross_encoder_score"]) for pair in partition_pairs]
+
+    train_cross_scores = scores_for("train", train_pairs, "grouped_oof")
+    validation_cross_scores = scores_for(
+        "validation",
+        validation_pairs,
+        expected_final_source,
+    )
+    test_cross_scores = scores_for(
+        "group_test",
+        test_pairs,
+        expected_final_source,
+    )
+
+    headline_ids = sorted(headlines)
+    titles = [headlines[headline_id]["title_clean"] for headline_id in headline_ids]
+    primary_matrix = encode_titles(
+        titles,
+        args.embedding_cache,
+        model_name=args.primary_model,
+    )
+    secondary_matrix = encode_titles(
+        titles,
+        args.secondary_embedding_cache,
+        model_name=args.secondary_model,
+    )
+    if len(primary_matrix) != len(headline_ids) or len(secondary_matrix) != len(headline_ids):
+        raise ValueError("embedding count must match headline snapshot")
+    primary_embeddings = dict(zip(headline_ids, primary_matrix, strict=True))
+    secondary_embeddings = dict(zip(headline_ids, secondary_matrix, strict=True))
+
+    train_headline_ids = {
+        pair[endpoint]
+        for pair in train_pairs
+        for endpoint in ("a_id", "b_id")
+    }
+    extractor = PairFeatureExtractor(
+        train_headline_ids,
+        headlines,
+        train_pairs,
+    )
+    train_features = extractor.matrix(
+        train_pairs,
+        minilm_embeddings=primary_embeddings,
+        secondary_embeddings=secondary_embeddings,
+    )
+    validation_features = extractor.matrix(
+        validation_pairs,
+        minilm_embeddings=primary_embeddings,
+        secondary_embeddings=secondary_embeddings,
+    )
+    test_features = extractor.matrix(
+        test_pairs,
+        minilm_embeddings=primary_embeddings,
+        secondary_embeddings=secondary_embeddings,
+    )
+
+    if phase4_card.get("feature_list") != FEATURE_NAMES:
+        raise ValueError("Phase 4 model-card feature list does not match the extractor")
+    parameters = dict(phase4_card["training_protocol"]["selected_parameters"])
+    parameters["n_jobs"] = 1
+
+    gold_labels = {pair["pair_id"]: pair["label"] for pair in pairs}
+    relabels = read_jsonl(args.relabels, AgreementRelabel)
+    disagreement_ids = {
+        row["pair_id"]
+        for row in relabels
+        if row["pair_id"] in gold_labels
+        and (row["ambiguous"] or (
+            row["label"] is not None and row["label"] != gold_labels[row["pair_id"]]
+        ))
+    }
+    clean_indices = [
+        index
+        for index, pair in enumerate(test_pairs)
+        if not pair["ambiguous"] and pair["pair_id"] not in disagreement_ids
+    ]
+
+    bundle = fit_and_evaluate_phase6_stack(
+        train_features,
+        validation_features,
+        test_features,
+        train_cross_scores,
+        validation_cross_scores,
+        test_cross_scores,
+        train_pairs,
+        validation_pairs,
+        test_pairs,
+        story_by_headline,
+        parameters,
+        clean_test_indices=clean_indices,
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+    report = bundle["report"]
+    report["clean_subset"]["excluded_ambiguous"] = sum(
+        pair["ambiguous"] for pair in test_pairs
+    )
+    report["clean_subset"]["excluded_owner_disagreements"] = sum(
+        pair["pair_id"] in disagreement_ids for pair in test_pairs
+    )
+    report["training_protocol"] = {
+        "feature_list": [*FEATURE_NAMES, "cross_encoder_score"],
+        "base_lightgbm_parameters": parameters,
+        "cross_encoder_training_data_hash": cross_encoder_card["training_data_hash"],
+        "cross_encoder_scores_hash": sha256(
+            Path(args.cross_encoder_scores).read_bytes()
+        ).hexdigest(),
+        "candidate_scores_hash": sha256(
+            Path(args.candidate_scores).read_bytes()
+        ).hexdigest(),
+        "split_file_hash": split_file_hash,
+    }
+    validation_labels = [pair["label"] for pair in validation_pairs]
+    validation_scores = bundle["validation_scores"]
+    test_labels = [pair["label"] for pair in test_pairs]
+    test_scores = bundle["test_scores"]
+    report["calibration"]["reliability"] = {
+        method: {
+            "validation": reliability_diagram(
+                validation_labels,
+                validation_scores[method],
+            ),
+            "group_test": reliability_diagram(test_labels, test_scores[method]),
+        }
+        for method in validation_scores
+    }
+
+    output_dir = Path(args.output)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    snapshot_ids = set(headlines)
+
+    def candidates_for_story_ids(story_ids: set[str]) -> list[dict[str, Any]]:
+        return [
+            pair for pair in candidates
+            if pair["a_id"] in snapshot_ids
+            and pair["b_id"] in snapshot_ids
+            and story_by_headline[pair["a_id"]] in story_ids
+            and story_by_headline[pair["b_id"]] in story_ids
+        ]
+
+    validation_candidates = candidates_for_story_ids(set(group["validation_story_ids"]))
+    test_candidates = candidates_for_story_ids(set(group["test_story_ids"]))
+    candidate_score_rows: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    with Path(args.candidate_scores).open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            partition = row["partition"]
+            pair_id = row["pair_id"]
+            if pair_id in candidate_score_rows[partition]:
+                raise ValueError(f"duplicate {partition} candidate score for {pair_id}")
+            candidate_score_rows[partition][pair_id] = row
+
+    def candidate_cross_scores(
+        partition: str,
+        partition_candidates: list[dict[str, Any]],
+    ) -> list[float]:
+        rows = candidate_score_rows[partition]
+        expected_ids = {
+            make_pair_id(pair["a_id"], pair["b_id"])
+            for pair in partition_candidates
+        }
+        if set(rows) != expected_ids:
+            raise ValueError(
+                f"{partition} candidate score IDs differ from blocking split "
+                f"(missing={len(expected_ids - set(rows))}, "
+                f"extra={len(set(rows) - expected_ids)})"
+            )
+        return [
+            float(rows[make_pair_id(pair["a_id"], pair["b_id"])]["cross_encoder_score_fp32"])
+            for pair in partition_candidates
+        ]
+
+    validation_candidate_ce = candidate_cross_scores("validation", validation_candidates)
+    test_candidate_ce = candidate_cross_scores("group_test", test_candidates)
+    validation_candidate_features = extractor.matrix(
+        validation_candidates,
+        minilm_embeddings=primary_embeddings,
+        secondary_embeddings=secondary_embeddings,
+    )
+    test_candidate_features = extractor.matrix(
+        test_candidates,
+        minilm_embeddings=primary_embeddings,
+        secondary_embeddings=secondary_embeddings,
+    )
+    validation_candidate_scores = {
+        "cross_encoder_alone": bundle["cross_encoder_calibrator"].predict(
+            validation_candidate_ce
+        ).tolist(),
+        "lightgbm_alone": bundle["base_calibrator"].predict(
+            bundle["base_model"].predict_proba(validation_candidate_features)
+        ).tolist(),
+        "lightgbm_stacked": bundle["stacked_calibrator"].predict(
+            bundle["stacked_model"].predict_proba(
+                build_stacked_features(
+                    validation_candidate_features,
+                    validation_candidate_ce,
+                )
+            )
+        ).tolist(),
+    }
+    test_candidate_scores = {
+        "cross_encoder_alone": bundle["cross_encoder_calibrator"].predict(
+            test_candidate_ce
+        ).tolist(),
+        "lightgbm_alone": bundle["base_calibrator"].predict(
+            bundle["base_model"].predict_proba(test_candidate_features)
+        ).tolist(),
+        "lightgbm_stacked": bundle["stacked_calibrator"].predict(
+            bundle["stacked_model"].predict_proba(
+                build_stacked_features(test_candidate_features, test_candidate_ce)
+            )
+        ).tolist(),
+    }
+    validation_headline_ids = [
+        headline_id for headline_id in headline_ids
+        if story_by_headline[headline_id] in set(group["validation_story_ids"])
+    ]
+    test_headline_ids = [
+        headline_id for headline_id in headline_ids
+        if story_by_headline[headline_id] in set(group["test_story_ids"])
+    ]
+    excluded_test_story_ids = {
+        story_by_headline[pair[endpoint]]
+        for pair in test_pairs
+        if pair["ambiguous"] or pair["pair_id"] in disagreement_ids
+        for endpoint in ("a_id", "b_id")
+    }
+    clean_test_headline_ids = [
+        headline_id for headline_id in test_headline_ids
+        if story_by_headline[headline_id] not in excluded_test_story_ids
+    ]
+    report["cluster_evaluation"] = evaluate_phase6_clusters(
+        validation_headline_ids,
+        [story_by_headline[item] for item in validation_headline_ids],
+        validation_candidates,
+        validation_candidate_scores,
+        test_headline_ids,
+        [story_by_headline[item] for item in test_headline_ids],
+        test_candidates,
+        test_candidate_scores,
+        clean_test_headline_ids,
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+    report["inference_benchmark"] = json.loads(
+        Path(args.inference_benchmark).read_text(encoding="utf-8")
+    )
+
+    bundle["base_model"].save(output_dir / "lightgbm_alone.txt")
+    bundle["stacked_model"].save(output_dir / "lightgbm_stacked.txt")
+    bundle["stacked_calibrator"].save(output_dir / "stacked_calibrator.json")
+    bundle["base_calibrator"].save(output_dir / "lightgbm_calibrator.json")
+    bundle["cross_encoder_calibrator"].save(output_dir / "cross_encoder_calibrator.json")
+
+    score_output = output_dir / "group_test_scores.jsonl"
+    with score_output.open("w", encoding="utf-8") as stream:
+        for index, pair in enumerate(test_pairs):
+            stream.write(json.dumps({
+                "pair_id": pair["pair_id"],
+                "label": pair["label"],
+                **{
+                    f"{method}_probability": float(scores[index])
+                    for method, scores in test_scores.items()
+                },
+            }) + "\n")
+
+    metrics_path = Path(args.metrics)
+    update_metrics_file(metrics_path, "cross_encoder_level", report)
+    phase4_card["phase6_stacking"] = {
+        **report,
+        "lightgbm_model_path": str(output_dir / "lightgbm_alone.txt"),
+        "stacked_model_path": str(output_dir / "lightgbm_stacked.txt"),
+        "lightgbm_calibrator_path": str(output_dir / "lightgbm_calibrator.json"),
+        "cross_encoder_calibrator_path": str(output_dir / "cross_encoder_calibrator.json"),
+        "stacked_calibrator_path": str(output_dir / "stacked_calibrator.json"),
+        "candidate_scores_path": str(args.candidate_scores),
+        "cross_encoder_scores_path": str(args.cross_encoder_scores),
+        "group_test_scores_path": str(score_output),
+    }
+    model_card_path.write_text(
+        json.dumps(phase4_card, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        "eval stack: "
+        f"CE AP={report['group_test']['cross_encoder_alone']['average_precision']:.4f}; "
+        f"LightGBM AP={report['group_test']['lightgbm_alone']['average_precision']:.4f}; "
+        f"stack AP={report['group_test']['lightgbm_stacked']['average_precision']:.4f}"
+    )
+    return 0
+
+
 def run_eval_splits_command(args: argparse.Namespace) -> int:
     import json
     from datetime import date
@@ -793,6 +1266,103 @@ def run_eval_splits_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_cross_encoder_command(args: argparse.Namespace) -> int:
+    import json
+
+    from hst.labeling.io import read_jsonl
+    from hst.models.cross_encoder import CrossEncoderInference, measure_inference_latency
+    from hst.schemas import HeadlineRecord, PairLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    snapshot = read_jsonl(args.snapshot, HeadlineRecord)
+    headlines = {headline["id"]: headline for headline in snapshot}
+    inferencer = CrossEncoderInference(
+        args.model,
+        cache_dir=args.cache,
+        quantized=args.quantized,
+        batch_size=args.batch_size,
+        max_length=args.max_length,
+    )
+    scores = inferencer.predict(pairs, headlines)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        "".join(
+            json.dumps({
+                "pair_id": pair["pair_id"],
+                "cross_encoder_score": float(score),
+                "quantized_int8": args.quantized,
+            }) + "\n"
+            for pair, score in zip(pairs, scores, strict=True)
+        ),
+        encoding="utf-8",
+    )
+    if args.latency_pairs:
+        latency_texts = [
+            [pair["title_clean"], pair["title_clean"]]
+            for pair in snapshot[: args.latency_pairs]
+        ]
+        args_latency = measure_inference_latency(
+            latency_texts,
+            batch_size=args.batch_size,
+            repeats=args.latency_repeats,
+            model_name_or_path=args.model,
+            quantized=args.quantized,
+            max_length=args.max_length,
+        )
+        print(
+            "cross-encoder latency: "
+            f"{args_latency['median_seconds']:.6f}s for "
+            f"{args_latency['n_pairs']} pairs "
+            f"(median {args_latency['median_ms_per_pair']:.3f} ms/pair)"
+        )
+    print(f"cross-encoder: wrote {len(scores)} scores to {args.output}")
+    return 0
+
+
+def run_train_cross_encoder_command(args: argparse.Namespace) -> int:
+    import json
+
+    from hst.labeling.io import read_jsonl
+    from hst.models.cross_encoder_train import train_cross_encoder
+    from hst.schemas import HeadlineRecord, PairLabel, StoryLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    snapshot = read_jsonl(args.snapshot, HeadlineRecord)
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {}
+    for story in stories:
+        for headline_id in story["headline_ids"]:
+            if headline_id in story_by_headline:
+                raise ValueError(f"headline {headline_id} appears in multiple story labels")
+            story_by_headline[headline_id] = story["story_id"]
+    split_payload = json.loads(Path(args.splits).read_text(encoding="utf-8"))
+    result = train_cross_encoder(
+        pairs,
+        {headline["id"]: headline for headline in snapshot},
+        story_by_headline,
+        split_payload,
+        output_dir=args.output,
+        model_name=args.model,
+        seeds=args.seeds,
+        n_folds=args.folds,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        patience=args.patience,
+        max_length=args.max_length,
+        device=args.device,
+        reuse_final_model=args.reuse_final_model,
+    )
+    print(
+        f"cross-encoder training: selected seed {result['selected_seed']}; "
+        f"group-test AP={result['metrics']['group_test_average_precision']:.4f}; "
+        f"temporal AP={result['metrics']['temporal_test_average_precision']:.4f}; "
+        f"OOF coverage={result['training_protocol']['grouped_oof_train_pair_coverage']:.1%}"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m hst")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -829,6 +1399,93 @@ def build_parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--cluster-output", default="data/state/clusters.json")
     publish_parser.add_argument("--site-dir", default="site")
     publish_parser.set_defaults(handler=run_publish_command)
+    cross_encoder_parser = subparsers.add_parser("cross-encoder")
+    cross_encoder_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    cross_encoder_parser.add_argument(
+        "--snapshot",
+        default="eval/gold/headlines_snapshot.jsonl",
+    )
+    cross_encoder_parser.add_argument(
+        "--model",
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
+    )
+    cross_encoder_parser.add_argument(
+        "--cache",
+        default="~/.cache/huggingface",
+    )
+    cross_encoder_parser.add_argument(
+        "--output",
+        default="eval/gold/cross_encoder_scores.jsonl",
+    )
+    cross_encoder_parser.add_argument("--batch-size", type=int, default=32)
+    cross_encoder_parser.add_argument("--max-length", type=int, default=128)
+    cross_encoder_parser.add_argument("--quantized", action="store_true")
+    cross_encoder_parser.add_argument("--latency-pairs", type=int, default=0)
+    cross_encoder_parser.add_argument("--latency-repeats", type=int, default=3)
+    cross_encoder_parser.set_defaults(handler=run_cross_encoder_command)
+    phase6_benchmark_parser = subparsers.add_parser("phase6-benchmark")
+    phase6_benchmark_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    phase6_benchmark_parser.add_argument(
+        "--candidates",
+        default="eval/gold/blocking_candidates.jsonl",
+    )
+    phase6_benchmark_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    phase6_benchmark_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    phase6_benchmark_parser.add_argument("--splits", default="eval/gold/splits.json")
+    phase6_benchmark_parser.add_argument(
+        "--cross-encoder-model-card",
+        default="scratch/cross_encoder_oof_complete/model_card.json",
+    )
+    phase6_benchmark_parser.add_argument(
+        "--model",
+        default="scratch/cross_encoder_oof_complete/final_model",
+    )
+    phase6_benchmark_parser.add_argument(
+        "--output",
+        default="scratch/cross_encoder_oof_complete/stack",
+    )
+    phase6_benchmark_parser.add_argument("--latency-pairs", type=int, default=5000)
+    phase6_benchmark_parser.add_argument("--batch-size", type=int, default=32)
+    phase6_benchmark_parser.add_argument("--max-length", type=int)
+    phase6_benchmark_parser.add_argument("--latency-repeats", type=int, default=3)
+    phase6_benchmark_parser.add_argument("--bootstrap", type=int, default=1000)
+    phase6_benchmark_parser.set_defaults(handler=run_phase6_benchmark_command)
+    train_cross_encoder_parser = subparsers.add_parser("train-cross-encoder")
+    train_cross_encoder_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    train_cross_encoder_parser.add_argument(
+        "--snapshot",
+        default="eval/gold/headlines_snapshot.jsonl",
+    )
+    train_cross_encoder_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    train_cross_encoder_parser.add_argument("--splits", default="eval/gold/splits.json")
+    train_cross_encoder_parser.add_argument("--output", default="scratch/cross_encoder")
+    train_cross_encoder_parser.add_argument(
+        "--model",
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2",
+    )
+    train_cross_encoder_parser.add_argument(
+        "--seeds",
+        nargs="+",
+        type=int,
+        default=[1337, 1338, 1339],
+    )
+    train_cross_encoder_parser.add_argument("--folds", type=int, default=5)
+    train_cross_encoder_parser.add_argument("--epochs", type=int, default=3)
+    train_cross_encoder_parser.add_argument("--batch-size", type=int, default=16)
+    train_cross_encoder_parser.add_argument("--learning-rate", type=float, default=2e-5)
+    train_cross_encoder_parser.add_argument("--patience", type=int, default=1)
+    train_cross_encoder_parser.add_argument("--max-length", type=int, default=128)
+    train_cross_encoder_parser.add_argument(
+        "--reuse-final-model",
+        action="store_true",
+        help="regenerate OOF scores without retraining or replacing final model weights",
+    )
+    train_cross_encoder_parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "cuda"),
+        default="auto",
+    )
+    train_cross_encoder_parser.set_defaults(handler=run_train_cross_encoder_command)
     replay_parser = subparsers.add_parser("replay")
     replay_parser.add_argument("--start", required=True)
     replay_parser.add_argument("--end", required=True)
@@ -941,6 +1598,56 @@ def build_parser() -> argparse.ArgumentParser:
     pair_parser.add_argument("--errors", default="eval/errors.csv")
     pair_parser.add_argument("--model-card", default="models/model_card.json")
     pair_parser.set_defaults(handler=run_eval_pair_command)
+    stack_parser = eval_subparsers.add_parser("stack")
+    stack_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    stack_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    stack_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    stack_parser.add_argument("--splits", default="eval/gold/splits.json")
+    stack_parser.add_argument("--relabels", default="eval/gold/agreement_relabel.jsonl")
+    stack_parser.add_argument(
+        "--candidates",
+        default="eval/gold/blocking_candidates.jsonl",
+    )
+    stack_parser.add_argument(
+        "--cross-encoder-scores",
+        default="scratch/cross_encoder_oof_complete/cross_encoder_scores.jsonl",
+    )
+    stack_parser.add_argument(
+        "--cross-encoder-model-card",
+        default="scratch/cross_encoder_oof_complete/model_card.json",
+    )
+    stack_parser.add_argument(
+        "--candidate-scores",
+        default="scratch/cross_encoder_oof_complete/stack/phase6_candidate_scores.jsonl",
+    )
+    stack_parser.add_argument(
+        "--inference-benchmark",
+        default="scratch/cross_encoder_oof_complete/stack/phase6_inference_benchmark.json",
+    )
+    stack_parser.add_argument("--model-card", default="models/model_card.json")
+    stack_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    stack_parser.add_argument(
+        "--output",
+        default="scratch/cross_encoder_oof_complete/stack",
+    )
+    stack_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/embedding-cache.json",
+    )
+    stack_parser.add_argument(
+        "--secondary-embedding-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    stack_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    stack_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    stack_parser.add_argument("--bootstrap", type=int, default=1000)
+    stack_parser.set_defaults(handler=run_eval_stack_command)
     cluster_eval_parser = eval_subparsers.add_parser("cluster")
     cluster_eval_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
     cluster_eval_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
