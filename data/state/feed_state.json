@@ -2,72 +2,72 @@
   "bbc_world": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "bbc_us": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "bbc_politics": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "npr": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "nyt_home": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "nyt_world": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "guardian_world": {
-    "etag": "W/\"hash-5170069545339486293\"",
+    "etag": "W/\"hash-2431870434372507669\"",
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "guardian_us": {
-    "etag": "W/\"hash6618166515319560286\"",
+    "etag": "W/\"hash6022262536425389856\"",
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "aljazeera": {
-    "etag": "W/\"6c06c0ea7765cb1b78200b6e2cdca9e9\"",
-    "last_modified": "Mon, 30 Nov 2026 23:10:10 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "etag": "W/\"b16dd7d5d9094b41253e44ca804d2f64\"",
+    "last_modified": "Tue, 01 Dec 2026 11:45:40 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "cnn": {
     "etag": null,
     "last_modified": "Thu, 22 Aug 2024 15:19:24 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "abc": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "cbs": {
     "etag": null,
-    "last_modified": "Mon, 30 Nov 2026 23:28:05 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_modified": "Tue, 01 Dec 2026 12:03:34 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "fox": {
-    "etag": "3d1f090193fd6cedc9b4e4c9179b5324",
+    "etag": "e07ac454df3c1fa5ab6ddbbff6c459d9",
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "dw": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "france24": {
     "etag": null,
@@ -77,51 +77,51 @@
   "nbc": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "pbs": {
-    "etag": "W/\"dd099ceba81921c51e9b571c7a033716\"",
-    "last_modified": "Mon, 30 Nov 2026 23:30:59 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "etag": "W/\"b46c591d1ab141d6a5e14e7c383392c3\"",
+    "last_modified": "Tue, 01 Dec 2026 12:04:05 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "propublica": {
-    "etag": "W/\"34fe9508cfd65585c7cfbea284fe925e\"",
-    "last_modified": "Mon, 30 Nov 2026 21:03:15 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "etag": "W/\"1b2d30df66ea77db508e4a1448c0cb95\"",
+    "last_modified": "Tue, 01 Dec 2026 11:01:09 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "politico": {
     "etag": null,
-    "last_modified": "Mon, 30 Nov 2026 23:31:54 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_modified": "Tue, 01 Dec 2026 12:04:04 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "thehill": {
-    "etag": "W/\"1c284c92fdc864b1cab75b6e4521d2b9\"",
-    "last_modified": "Mon, 30 Nov 2026 23:30:25 GMT",
-    "last_success": "2026-11-30T23:32:06Z"
+    "etag": "W/\"2367dfd2f608fd53c699bd795d993b83\"",
+    "last_modified": "Tue, 01 Dec 2026 12:04:08 GMT",
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "time": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "sky_news": {
-    "etag": "W/\"10e5d7e6d1cf157cc9930d1499f8fdb206bb44a9c8994ef8a120637c629dc794\"",
+    "etag": "W/\"99380a49a0aea86abd7b27b58d30abbb551f28b61045465af785bef4e647c5fb\"",
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "bbc_tech": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "bbc_science": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   },
   "bbc_health": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-11-30T23:32:06Z"
+    "last_success": "2026-12-01T12:04:20Z"
   }
 }
