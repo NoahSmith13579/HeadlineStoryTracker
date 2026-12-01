@@ -27,6 +27,29 @@
 - Added pair/cluster metrics, story bootstrap intervals, grouped/temporal splits, agreement sampling and scoring, and blocking-recall reporting.
 - Added a local autosaving story/pair labeling UI and a draft annotation guide.
 - Added per-story review status, headline/story progress, and previous/next/next-unreviewed navigation to the labeling UI.
+- Added a filterable story overview and session undo/redo for story-label edits.
 - Added Phase 4 split generation with fixed story-grouped 60/20/20 partitions and a latest-ISO-week temporal holdout.
 - The repository currently has only two distinct headline dates; no gold snapshot or labels were fabricated. The owner labeling gate remains.
 - Reduced the minimum snapshot history from four to two ISO weeks at the owner's request; the 800-headline minimum is unchanged.
+
+## 2026-12-01 - Phase 4 implementation
+
+- Added the 25-feature symmetric pair extractor with train-only TF-IDF and source-prior fitting.
+- Added standardized logistic regression, LightGBM with a scikit-learn fallback, isotonic JSON calibration, tuned cosine thresholds, and pair-evaluation CLI support.
+- Generated and verified the fixed story-grouped 60/20/20 split and latest-ISO-week temporal holdout.
+- Added model-card, calibration, feature-importance interfaces, and error export support.
+- The owner still must fill `eval/errors.csv` cause labels before the human Phase 4 gate is complete.
+
+## 2026-11-30 - Refreshed Phase 4 outputs after gold revision
+
+- Regenerated pair labels and fixed splits from the updated story annotations, then refreshed agreement, blocking-recall, pair evaluation, model, calibrator, model card, and error-review outputs.
+- Kept the headline snapshot, blocking candidate set, and prior round metric snapshots unchanged because they were not edited.
+- Fixed isotonic calibration to serialize sklearn's sorted fitted thresholds and added regression tests for unsorted score inputs; reran Phase 4 evaluation.
+- Pinned and installed `en_core_web_sm`, made missing-model errors explicit, treated empty entity/number overlaps as no evidence, cached entity extraction, and retrained/evaluated Phase 4.
+
+## 2026-12-01 - Phase 4 evaluation reliability
+
+- Added real primary/secondary sentence embeddings, validation-selected thresholds and calibration, story-disjoint grouped LightGBM search, class-weight comparison, feature ablations, and paired story-bootstrap confidence intervals for group and temporal tests.
+- Added fixed-split completeness and leakage checks; preserved error causes when the same pair remains the same error type.
+- Recorded assumptions and regenerated the model, calibrator, model card, metrics, and error-review CSV from the reviewed gold labels.
+- Batched entity extraction and kept TF-IDF similarities sparse; cold-start scoring of 5,000 pairs measured 4.45 seconds.

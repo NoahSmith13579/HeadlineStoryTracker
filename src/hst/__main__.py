@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+from typing import Any
 
 
 def stub_command(name: str):
@@ -248,6 +249,283 @@ def run_eval_blocking_recall_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_eval_pair_command(args: argparse.Namespace) -> int:
+    import json
+    import platform
+    import sys
+    from datetime import UTC, datetime
+    from hashlib import sha256
+    from importlib.metadata import version
+    from pathlib import Path
+
+    from hst.embed import encode_titles
+    from hst.eval.pair import (
+        feature_ablation_report,
+        fit_and_evaluate_split,
+        make_temporal_train_validation,
+        metric_report,
+        validate_pair_partitions,
+    )
+    from hst.eval.run_eval import export_pair_errors, update_metrics_file
+    from hst.features import FEATURE_GROUPS, FEATURE_NAMES
+    from hst.labeling.io import read_jsonl
+    from hst.models.calibrate import reliability_diagram
+    from hst.models.gbm import mean_absolute_feature_importance
+    from hst.schemas import AgreementRelabel, HeadlineRecord, PairLabel, StoryLabel
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    headlines = {
+        row["id"]: row
+        for row in read_jsonl(args.snapshot, HeadlineRecord)
+    }
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {}
+    for story in stories:
+        for headline_id in story["headline_ids"]:
+            story_by_headline[headline_id] = story["story_id"]
+
+    headline_ids = sorted(headlines)
+    titles = [headlines[headline_id]["title_clean"] for headline_id in headline_ids]
+    primary_matrix = encode_titles(
+        titles,
+        args.embedding_cache,
+        model_name=args.primary_model,
+    )
+    secondary_matrix = encode_titles(
+        titles,
+        args.secondary_embedding_cache,
+        model_name=args.secondary_model,
+    )
+    if len(primary_matrix) != len(headline_ids) or len(secondary_matrix) != len(headline_ids):
+        raise ValueError("embedding count must match the headline snapshot")
+    minilm_embeddings = dict(zip(headline_ids, primary_matrix, strict=True))
+    secondary_embeddings = dict(zip(headline_ids, secondary_matrix, strict=True))
+
+    split_payload = json.loads(Path(args.splits).read_text(encoding="utf-8"))
+    group = split_payload["group"]
+    pairs_by_id = {pair["pair_id"]: pair for pair in pairs}
+    validate_pair_partitions(pairs_by_id, split_payload, story_by_headline)
+    train_ids = set(group["train_pair_ids"])
+    validation_ids = set(group["validation_pair_ids"])
+    test_ids = set(group["test_pair_ids"])
+    def split_pairs(pair_ids: set[str]) -> list[dict[str, Any]]:
+        missing_ids = pair_ids - set(pairs_by_id)
+        if missing_ids:
+            raise ValueError(f"fixed split references missing pair IDs: {sorted(missing_ids)[:5]}")
+        return [pairs_by_id[pair_id] for pair_id in sorted(pair_ids)]
+
+    train_pairs = split_pairs(train_ids)
+    validation_pairs = split_pairs(validation_ids)
+    test_pairs = split_pairs(test_ids)
+    group_bundle = fit_and_evaluate_split(
+        train_pairs,
+        validation_pairs,
+        test_pairs,
+        headlines,
+        story_by_headline,
+        minilm_embeddings,
+        secondary_embeddings,
+        n_trials=args.trials,
+        n_bootstrap=args.bootstrap,
+    )
+
+    temporal = split_payload["temporal"]
+    temporal_train, temporal_validation, temporal_train_excluded = (
+        make_temporal_train_validation(
+            pairs,
+            story_by_headline,
+            set(temporal["train_pair_ids"]),
+            set(temporal["train_story_ids"]),
+            seed=1337,
+        )
+    )
+    temporal_test_pairs = split_pairs(set(temporal["test_pair_ids"]))
+    temporal_bundle = fit_and_evaluate_split(
+        temporal_train,
+        temporal_validation,
+        temporal_test_pairs,
+        headlines,
+        story_by_headline,
+        minilm_embeddings,
+        secondary_embeddings,
+        n_trials=args.trials,
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+
+    gold_labels = {pair["pair_id"]: pair["label"] for pair in pairs}
+    relabels = read_jsonl(args.relabels, AgreementRelabel)
+    disagreement_ids = {
+        row["pair_id"]
+        for row in relabels
+        if row["pair_id"] in gold_labels
+        and (row["ambiguous"] or (
+            row["label"] is not None and row["label"] != gold_labels[row["pair_id"]]
+        ))
+    }
+
+    def clean_subset(
+        evaluation_pairs: list[dict[str, Any]],
+        bundle: dict[str, Any],
+    ) -> dict[str, Any]:
+        indices = [
+            index
+            for index, pair in enumerate(evaluation_pairs)
+            if not pair["ambiguous"] and pair["pair_id"] not in disagreement_ids
+        ]
+        if not indices:
+            raise ValueError("clean evaluation subset is empty")
+        clean_y = [bundle["evaluation_y"][index] for index in indices]
+        clean_groups = [bundle["evaluation_groups"][index] for index in indices]
+        result = {
+            "n": len(indices),
+            "excluded_ambiguous": sum(pair["ambiguous"] for pair in evaluation_pairs),
+            "excluded_owner_disagreements": sum(
+                pair["pair_id"] in disagreement_ids for pair in evaluation_pairs
+            ),
+            "methods": {},
+        }
+        for name, scores in bundle["evaluation_scores"].items():
+            result["methods"][name] = metric_report(
+                clean_y,
+                [scores[index] for index in indices],
+                clean_groups,
+                bundle["thresholds"][name],
+                n_bootstrap=args.bootstrap,
+                seed=1337,
+            )
+        return result
+
+    group_test = {
+        "n": len(test_pairs),
+        "validation_thresholds": group_bundle["thresholds"],
+        "selected_logistic_class_weight": group_bundle["selected_logistic"],
+        "methods": group_bundle["methods"],
+        "clean_subset": clean_subset(test_pairs, group_bundle),
+        "lightgbm_grouped_cv": group_bundle["search"],
+    }
+    temporal_test = {
+        "n": len(temporal_test_pairs),
+        "cutoff": temporal["cutoff"],
+        "test_period_start": temporal["test_period_start"],
+        "validation_thresholds": temporal_bundle["thresholds"],
+        "selected_logistic_class_weight": temporal_bundle["selected_logistic"],
+        "methods": temporal_bundle["methods"],
+        "clean_subset": clean_subset(temporal_test_pairs, temporal_bundle),
+        "lightgbm_grouped_cv": temporal_bundle["search"],
+        "n_temporal_training_pairs": len(temporal_train),
+        "n_temporal_validation_pairs": len(temporal_validation),
+        "n_temporal_training_pairs_excluded_at_validation_boundary": len(
+            temporal_train_excluded
+        ),
+    }
+
+    ablations = feature_ablation_report(
+        group_bundle["evaluation_scores_raw_gbm"],
+        group_bundle["evaluation_y"],
+        group_bundle["evaluation_groups"],
+        group_bundle["train_x"],
+        group_bundle["evaluation_x"],
+        [pair["label"] for pair in train_pairs],
+        group_bundle["search"]["best_parameters"],
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+    feature_importance = mean_absolute_feature_importance(
+        group_bundle["lightgbm_model"],
+        group_bundle["evaluation_x"],
+        FEATURE_NAMES,
+    )
+
+    result = {
+        "model_version": "phase4-gbm-v1",
+        "group_test": group_test,
+        "temporal_holdout": temporal_test,
+        "feature_importance": feature_importance,
+        "n": len(test_pairs),
+        "seed": 1337,
+    }
+    update_metrics_file(args.metrics, "pair_level", result)
+    update_metrics_file(args.metrics, "ablations", {
+        "model_version": "phase4-gbm-v1",
+        "group_test": ablations,
+    })
+    update_metrics_file(args.metrics, "calibration", {
+        "model_version": "phase4-gbm-v1",
+        "group_test": reliability_diagram(
+            group_bundle["evaluation_y"],
+            group_bundle["evaluation_scores"]["lightgbm_calibrated"],
+        ),
+        "temporal_holdout": reliability_diagram(
+            temporal_bundle["evaluation_y"],
+            temporal_bundle["evaluation_scores"]["lightgbm_calibrated"],
+        ),
+    })
+    group_bundle["calibrator"].save(args.calibrator)
+    export_pair_errors(
+        test_pairs,
+        headlines,
+        group_bundle["evaluation_scores"]["lightgbm_calibrated"],
+        args.errors,
+        threshold=group_bundle["thresholds"]["lightgbm_calibrated"],
+    )
+    group_bundle["lightgbm_model"].save(args.gbm)
+    split_hash = sha256(Path(args.splits).read_bytes()).hexdigest()
+    training_payload = json.dumps(
+        sorted(
+            (pair["pair_id"], pair["label"])
+            for pair in train_pairs
+        ),
+        separators=(",", ":"),
+    ).encode("utf-8")
+    model_card = {
+        "model_version": "phase4-gbm-v1",
+        "training_date": datetime.now(UTC).isoformat(),
+        "training_data_hash": sha256(training_payload).hexdigest(),
+        "snapshot_hash": sha256(Path(args.snapshot).read_bytes()).hexdigest(),
+        "split_file_hash": split_hash,
+        "feature_list": FEATURE_NAMES,
+        "feature_groups": {name: list(names) for name, names in FEATURE_GROUPS.items()},
+        "embedding_models": {
+            "primary": args.primary_model,
+            "secondary": args.secondary_model,
+        },
+        "training_protocol": {
+            "grouped_random_search_trials": args.trials,
+            "grouped_cv_folds": group_bundle["search"]["folds"],
+            "class_weight_comparison": group_bundle["search"]["class_weight_comparison"],
+            "selected_parameters": group_bundle["search"]["best_parameters"],
+        },
+        "metrics": result,
+        "seed": 1337,
+        "library_versions": {
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+            "packages": {
+                package: version(package)
+                for package in (
+                    "numpy",
+                    "scipy",
+                    "scikit-learn",
+                    "lightgbm",
+                    "shap",
+                    "spacy",
+                    "en-core-web-sm",
+                    "sentence-transformers",
+                )
+            },
+        },
+    }
+    card_path = Path(args.model_card)
+    card_path.parent.mkdir(parents=True, exist_ok=True)
+    card_path.write_text(json.dumps(model_card, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"eval pair: {len(test_pairs)} group-test pairs, "
+        f"{len(temporal_test_pairs)} temporal-test pairs"
+    )
+    return 0
+
+
 def run_eval_splits_command(args: argparse.Namespace) -> int:
     import json
     from datetime import date
@@ -448,6 +726,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     agreement_parser.add_argument("--bootstrap", type=int, default=2000)
     agreement_parser.set_defaults(handler=run_eval_agreement_command)
+    pair_parser = eval_subparsers.add_parser("pair")
+    pair_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    pair_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    pair_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    pair_parser.add_argument("--splits", default="eval/gold/splits.json")
+    pair_parser.add_argument("--relabels", default="eval/gold/agreement_relabel.jsonl")
+    pair_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    pair_parser.add_argument("--bootstrap", type=int, default=2000)
+    pair_parser.add_argument("--trials", type=int, default=12)
+    pair_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/phase4-minilm.json",
+    )
+    pair_parser.add_argument(
+        "--secondary-embedding-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    pair_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    pair_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    pair_parser.add_argument("--gbm", default="models/gbm.txt")
+    pair_parser.add_argument("--calibrator", default="models/calibrator.json")
+    pair_parser.add_argument("--errors", default="eval/errors.csv")
+    pair_parser.add_argument("--model-card", default="models/model_card.json")
+    pair_parser.set_defaults(handler=run_eval_pair_command)
     blocking_parser = eval_subparsers.add_parser("blocking-recall")
     blocking_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
     blocking_parser.add_argument(

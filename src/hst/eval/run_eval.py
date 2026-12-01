@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import random
 from itertools import combinations
@@ -68,6 +69,70 @@ def blocking_recall_metrics(
         "n_stories": len(per_story),
         "model_version": "cosine-blocking-v1",
     }
+
+
+def export_pair_errors(
+    pairs: list[dict[str, Any]],
+    headlines: dict[str, dict[str, Any]],
+    scores: list[float],
+    path: str | Path,
+    *,
+    count: int = 50,
+    threshold: float = 0.5,
+) -> dict[str, int]:
+    """Write confident false positives and false negatives with an owner cause field."""
+    if len(pairs) != len(scores):
+        raise ValueError("pairs and scores must have the same length")
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between zero and one")
+    false_positives = []
+    false_negatives = []
+    for pair, score in zip(pairs, scores, strict=True):
+        row = {
+            "a_id": pair["a_id"],
+            "b_id": pair["b_id"],
+            "a_title": headlines[pair["a_id"]]["title_clean"],
+            "b_title": headlines[pair["b_id"]]["title_clean"],
+            "score": float(score),
+            "a_source": headlines[pair["a_id"]].get("source_id", ""),
+            "b_source": headlines[pair["b_id"]].get("source_id", ""),
+            "time_gap_hours": pair.get("time_gap_hours", ""),
+            "decision_threshold": threshold,
+            "cause": "",
+        }
+        if int(pair["label"]) == 0 and score >= threshold:
+            false_positives.append(row)
+        if int(pair["label"]) == 1 and score < threshold:
+            false_negatives.append(row)
+    false_positives.sort(key=lambda row: row["score"], reverse=True)
+    false_negatives.sort(key=lambda row: row["score"])
+    rows = (
+        [{"error_type": "false_positive", **row} for row in false_positives[:count]]
+        + [{"error_type": "false_negative", **row} for row in false_negatives[:count]]
+    )
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    previous_causes = {}
+    if destination.exists():
+        with destination.open(encoding="utf-8-sig", newline="") as stream:
+            previous_causes = {
+                (row["error_type"], row["a_id"], row["b_id"]): row["cause"]
+                for row in csv.DictReader(stream)
+                if row.get("cause", "").strip()
+            }
+    for row in rows:
+        key = (row["error_type"], row["a_id"], row["b_id"])
+        row["cause"] = previous_causes.get(key, "")
+    fieldnames = [
+        "error_type", "a_id", "b_id", "a_title", "b_title", "score",
+        "a_source", "b_source", "time_gap_hours", "decision_threshold", "cause",
+    ]
+    with destination.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+    return {"false_positives": len(false_positives[:count]),
+            "false_negatives": len(false_negatives[:count])}
 
 
 def update_metrics_file(path: str | Path, block: str, result: dict[str, Any]) -> None:

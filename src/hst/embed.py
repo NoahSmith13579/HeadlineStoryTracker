@@ -8,15 +8,22 @@ from pathlib import Path
 
 import numpy as np
 
+DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+SECONDARY_EMBEDDING_MODEL = "sentence-transformers/paraphrase-MiniLM-L3-v2"
+
 
 def title_hash(title: str) -> str:
     return hashlib.sha256(title.encode("utf-8")).hexdigest()
 
 
-def encode_titles(titles: list[str], cache_path: str | Path) -> np.ndarray:
+def encode_titles(
+    titles: list[str],
+    cache_path: str | Path,
+    model_name: str = DEFAULT_EMBEDDING_MODEL,
+) -> np.ndarray:
     if not titles:
         return np.empty((0, 384), dtype=np.float32)
-    cache = Path(cache_path)
+    cache = Path(cache_path).expanduser()
     cache.parent.mkdir(parents=True, exist_ok=True)
     records: dict[str, list[float]] = {}
     if cache.exists():
@@ -39,7 +46,7 @@ def encode_titles(titles: list[str], cache_path: str | Path) -> np.ndarray:
                 cause = cause.__cause__ or cause.__context__
             raise
 
-        model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+        model = SentenceTransformer(model_name)
         unique_missing = list(dict.fromkeys(missing))
         vectors = model.encode(
             unique_missing,

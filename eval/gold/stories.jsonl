@@ -147,7 +147,7 @@
 {"story_id":"s_299829bd","headline_ids":["36e09ff91a785394"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_2a59ceae","headline_ids":["a8188fc285368e32"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_2aa69396","headline_ids":["1c015960864653a8"],"ambiguous":false,"roundup":false,"reviewed":false}
-{"story_id":"s_2b2c6e1b","headline_ids":["027748628601322f","f1f30c98b1adae58"],"ambiguous":false,"roundup":false,"reviewed":false}
+{"story_id":"s_2b2c6e1b","headline_ids":["027748628601322f","bc2a55e75f17dc30","f1f30c98b1adae58"],"ambiguous":false,"roundup":false,"reviewed":true}
 {"story_id":"s_2b88377e","headline_ids":["1057fe5ea9b70dbd"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_2c88a56e","headline_ids":["83678817d42e1b73"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_2ca9960a","headline_ids":["d5d5d99630455578"],"ambiguous":false,"roundup":false,"reviewed":false}
@@ -510,7 +510,6 @@
 {"story_id":"s_9ab4d70a","headline_ids":["3bd0ec532c53b857","f7c615c45977a717"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_9acaa544","headline_ids":["f111a86a58f8a869"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_9b6d20a4","headline_ids":["d204477ff4303b14"],"ambiguous":false,"roundup":false,"reviewed":false}
-{"story_id":"s_9b9557fb","headline_ids":["bc2a55e75f17dc30"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_9bbb37a1","headline_ids":["d7f455c713d3c69a"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_9c8f254e","headline_ids":["5141171564047632"],"ambiguous":false,"roundup":false,"reviewed":false}
 {"story_id":"s_9d0cc7b3","headline_ids":["7a7d1240c478520e"],"ambiguous":false,"roundup":false,"reviewed":false}

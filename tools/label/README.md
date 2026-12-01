@@ -49,8 +49,10 @@ filter possible destinations independently. Both search all headlines in each st
 case-insensitively, and show match counts as you type. Use the keyboard shortcuts shown in the
 page. Mark each group **Reviewed** after checking its headlines; the progress bar counts both
 reviewed stories and the headlines they contain. Older label files without review status start as
-needing review. Membership or flag edits clear the reviewed status for affected groups. Export your work to
-`eval/gold/stories.jsonl`; import that file to resume on another browser.
+needing review. Membership or flag edits clear the reviewed status for affected groups. Use the
+story overview to scan groups, filter by review status or flags, and jump directly to a group.
+Undo/redo buttons and Ctrl+Z/Ctrl+Y revert the last 50 story edits in the current page session.
+Export your work to `eval/gold/stories.jsonl`; import that file to resume on another browser.
 
 After story labels are complete:
 

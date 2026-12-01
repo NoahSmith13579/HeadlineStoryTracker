@@ -259,6 +259,79 @@ def bootstrap_by_story(
     }
 
 
+def bootstrap_average_precision_difference_by_story(
+    y_true: Sequence[int],
+    reference_scores: Sequence[float],
+    comparison_scores: Sequence[float],
+    story_groups: Sequence[str | tuple[str, str]],
+    *,
+    n_bootstrap: int = 1000,
+    seed: int = 1337,
+) -> dict[str, Any]:
+    """Bootstrap paired AP differences while resampling the same story units."""
+    labels, reference = _validate_binary_scores(y_true, reference_scores)
+    _, comparison = _validate_binary_scores(y_true, comparison_scores)
+    if len(story_groups) != len(labels):
+        raise ValueError("story_groups must contain one story-group ID per pair")
+    if n_bootstrap < 1:
+        raise ValueError("n_bootstrap must be positive")
+
+    pair_groups = []
+    story_ids = set()
+    for group in story_groups:
+        if isinstance(group, str):
+            endpoints = (group, group)
+        elif len(group) == 2 and all(isinstance(item, str) and item for item in group):
+            endpoints = tuple(group)
+        else:
+            raise ValueError("each pair needs one story ID or a two-story tuple")
+        pair_groups.append(endpoints)
+        story_ids.update(endpoints)
+    if not story_ids:
+        raise ValueError("story bootstrap requires at least one story group")
+
+    rng = random.Random(seed)
+    groups = sorted(story_ids)
+    differences = []
+    for _ in range(n_bootstrap):
+        counts = Counter(rng.choices(groups, k=len(groups)))
+        indices = []
+        for index, (first_story, second_story) in enumerate(pair_groups):
+            copies = (
+                counts[first_story]
+                if first_story == second_story
+                else counts[first_story] * counts[second_story]
+            )
+            indices.extend([index] * copies)
+        if not indices:
+            continue
+        sampled_labels = [labels[index] for index in indices]
+        if len(set(sampled_labels)) < 2:
+            continue
+        reference_ap = pair_metrics(
+            sampled_labels,
+            [reference[index] for index in indices],
+        )["average_precision"]
+        comparison_ap = pair_metrics(
+            sampled_labels,
+            [comparison[index] for index in indices],
+        )["average_precision"]
+        differences.append(comparison_ap - reference_ap)
+    if not differences:
+        raise ValueError("story bootstrap produced no valid AP difference samples")
+    observed_difference = (
+        pair_metrics(labels, comparison)["average_precision"]
+        - pair_metrics(labels, reference)["average_precision"]
+    )
+    return {
+        "average_precision_difference": observed_difference,
+        "ci_95": _percentile_interval(differences),
+        "n": len(labels),
+        "n_stories": len(groups),
+        "n_bootstrap_valid": len(differences),
+    }
+
+
 def bootstrap_clusters_by_story(
     y_true: Sequence[Hashable],
     y_pred: Sequence[Hashable],

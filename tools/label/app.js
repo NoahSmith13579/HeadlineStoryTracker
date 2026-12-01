@@ -2,10 +2,11 @@ const elements = Object.fromEntries([
   "snapshot-file", "seed-file", "story-import", "story-export", "status",
   "story-mode-button", "pair-mode-button", "story-mode", "pair-mode",
   "story-search", "story-search-count", "story-select", "target-search",
-  "target-search-count", "target-select", "review-progress-text",
+  "target-search-count", "target-select", "story-filter", "story-overview-list",
+  "review-progress-text",
   "review-headline-count", "review-progress-bar", "story-review-status",
   "previous-story-button", "next-story-button", "next-unreviewed-button",
-  "review-toggle-button",
+  "review-toggle-button", "undo-button", "redo-button",
   "move-button", "split-button", "merge-button",
   "ambiguous-button", "roundup-button", "story-flags", "headline-list",
   "pair-file", "pair-export", "pair-previous", "pair-next", "pair-position",
@@ -21,6 +22,9 @@ const state = {
   pairIndex: 0,
   pairExportName: "agreement_relabel.jsonl",
   storageKey: "",
+  undoStack: [],
+  redoStack: [],
+  preferredStoryId: null,
 };
 
 function setStatus(message) {
@@ -128,11 +132,116 @@ function storyMatchesSearch(story, query) {
   });
 }
 
+function storyMatchesFilter(story, filter) {
+  if (filter === "needs-review") return !story.reviewed;
+  if (filter === "reviewed") return story.reviewed;
+  if (filter === "ambiguous") return story.ambiguous;
+  if (filter === "roundup") return story.roundup;
+  if (filter === "single") return story.headline_ids.length === 1;
+  return true;
+}
+
 function matchingStoryIds() {
   return storyOrder().filter((id) => storyMatchesSearch(
     state.stories.find((story) => story.story_id === id),
     elements["story-search"].value,
+  ) && storyMatchesFilter(
+    state.stories.find((story) => story.story_id === id),
+    elements["story-filter"].value,
   ));
+}
+
+function renderStoryOverview(storyIds, currentId) {
+  elements["story-overview-list"].replaceChildren();
+  for (const storyId of storyIds) {
+    const story = state.stories.find((item) => item.story_id === storyId);
+    const headline = story.headline_ids.map((id) => state.headlineById.get(id)).find(Boolean);
+    const title = headline?.title_raw || headline?.title_clean || "(untitled)";
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "story-overview-card";
+    option.setAttribute("aria-pressed", String(story.story_id === currentId));
+    option.addEventListener("click", () => {
+      elements["story-select"].value = story.story_id;
+      state.selectedHeadline = null;
+      renderStorySelectors();
+    });
+
+    const heading = document.createElement("span");
+    heading.className = "overview-card-heading";
+    const status = document.createElement("span");
+    status.className = story.reviewed ? "overview-status is-reviewed" : "overview-status";
+    status.textContent = story.reviewed ? "Reviewed" : "Needs review";
+    const count = document.createElement("span");
+    count.className = "overview-headline-count";
+    count.textContent = `${story.headline_ids.length} ${story.headline_ids.length === 1 ? "headline" : "headlines"}`;
+    heading.append(status, count);
+
+    const preview = document.createElement("span");
+    preview.className = "overview-title";
+    preview.textContent = title;
+    const flags = [];
+    if (story.ambiguous) flags.push("Ambiguous");
+    if (story.roundup) flags.push("Roundup");
+    option.append(heading, preview);
+    if (flags.length) {
+      const flagLine = document.createElement("span");
+      flagLine.className = "overview-flags";
+      flagLine.textContent = flags.join(" · ");
+      option.append(flagLine);
+    }
+    elements["story-overview-list"].append(option);
+  }
+}
+
+function updateHistoryButtons() {
+  elements["undo-button"].disabled = !state.undoStack.length;
+  elements["redo-button"].disabled = !state.redoStack.length;
+}
+
+function captureStoryState() {
+  return {
+    stories: state.stories.map((story) => ({
+      ...story,
+      headline_ids: story.headline_ids.slice(),
+    })),
+    storyId: elements["story-select"].value,
+    selectedHeadline: state.selectedHeadline,
+  };
+}
+
+function beginStoryEdit() {
+  state.undoStack.push(captureStoryState());
+  if (state.undoStack.length > 50) state.undoStack.shift();
+  state.redoStack = [];
+  updateHistoryButtons();
+}
+
+function restoreStoryState(snapshot) {
+  state.stories = snapshot.stories.map((story) => ({
+    ...story,
+    headline_ids: story.headline_ids.slice(),
+  }));
+  state.preferredStoryId = snapshot.storyId;
+  state.selectedHeadline = snapshot.selectedHeadline;
+  renderStorySelectors();
+  saveLocal();
+}
+
+function undoStoryEdit() {
+  if (!state.undoStack.length) return;
+  state.redoStack.push(captureStoryState());
+  restoreStoryState(state.undoStack.pop());
+  updateHistoryButtons();
+  setStatus("Undid the last story edit.");
+}
+
+function redoStoryEdit() {
+  if (!state.redoStack.length) return;
+  state.undoStack.push(captureStoryState());
+  restoreStoryState(state.redoStack.pop());
+  updateHistoryButtons();
+  setStatus("Redid the story edit.");
 }
 
 function updateReviewProgress() {
@@ -154,7 +263,8 @@ function updateReviewProgress() {
 function renderStorySelectors() {
   const orderedIds = storyOrder();
   const matchingIds = matchingStoryIds();
-  const previous = elements["story-select"].value;
+  const previous = state.preferredStoryId || elements["story-select"].value;
+  state.preferredStoryId = null;
   const previousTarget = elements["target-select"].value;
   elements["story-select"].replaceChildren();
   elements["target-select"].replaceChildren();
@@ -189,6 +299,7 @@ function renderStorySelectors() {
   elements["story-search"].disabled = !ready || !state.stories.length;
   elements["target-search"].disabled = !ready || !chosen;
   elements["story-select"].disabled = !ready || !matchingIds.length;
+  elements["story-filter"].disabled = !ready || !state.stories.length;
   elements["target-select"].disabled = !ready || !chosen || !elements["target-select"].options.length;
   elements["previous-story-button"].disabled = !ready || matchingIds.length < 2;
   elements["next-story-button"].disabled = !ready || matchingIds.length < 2;
@@ -197,8 +308,8 @@ function renderStorySelectors() {
   );
   const query = elements["story-search"].value.trim();
   elements["story-search-count"].textContent = query
-    ? `${matchingIds.length} of ${state.stories.length} stories match.`
-    : `${state.stories.length} stories.`;
+    ? `${matchingIds.length} stories match.`
+    : `${matchingIds.length} stories shown.`;
   const targetQuery = elements["target-search"].value.trim();
   const availableTargets = state.stories.length - (chosen ? 1 : 0);
   elements["target-search-count"].textContent = targetQuery
@@ -212,6 +323,8 @@ function renderStorySelectors() {
   elements["review-toggle-button"].disabled = !ready || !chosen;
   elements["story-export"].disabled = !ready;
   updateReviewProgress();
+  renderStoryOverview(matchingIds, chosen);
+  updateHistoryButtons();
   renderCurrentStory();
 }
 
@@ -334,6 +447,9 @@ function download(name, text) {
 
 function loadStories(stories, source) {
   state.stories = validateStories(stories);
+  state.undoStack = [];
+  state.redoStack = [];
+  state.preferredStoryId = null;
   state.selectedHeadline = null;
   renderStorySelectors();
   saveLocal();
@@ -400,6 +516,9 @@ elements["snapshot-file"].addEventListener("change", async (event) => {
       throw new Error("Snapshot headline IDs must be unique.");
     }
     state.storageKey = `hst-labels:${stableHash(state.headlines.map((item) => item.id).sort().join("|"))}`;
+    state.undoStack = [];
+    state.redoStack = [];
+    state.preferredStoryId = null;
     const saved = localStorage.getItem(state.storageKey);
     if (saved) {
       const local = JSON.parse(saved);
@@ -460,22 +579,27 @@ elements["next-unreviewed-button"].addEventListener("click", () => navigateStory
 elements["review-toggle-button"].addEventListener("click", () => {
   const story = currentStory();
   if (!story) return;
+  beginStoryEdit();
   story.reviewed = !story.reviewed;
   renderStorySelectors();
   saveLocal();
 });
+elements["undo-button"].addEventListener("click", undoStoryEdit);
+elements["redo-button"].addEventListener("click", redoStoryEdit);
 
 elements["story-select"].addEventListener("change", () => {
   state.selectedHeadline = null;
   renderStorySelectors();
 });
 elements["story-search"].addEventListener("input", renderStorySelectors);
+elements["story-filter"].addEventListener("change", renderStorySelectors);
 elements["target-search"].addEventListener("input", renderStorySelectors);
 
 elements["move-button"].addEventListener("click", () => {
   const source = currentStory();
   const target = state.stories.find((story) => story.story_id === elements["target-select"].value);
   if (!source || !target || !state.selectedHeadline) return;
+  beginStoryEdit();
   source.reviewed = false;
   target.reviewed = false;
   source.headline_ids = source.headline_ids.filter((id) => id !== state.selectedHeadline);
@@ -487,6 +611,7 @@ elements["move-button"].addEventListener("click", () => {
 elements["split-button"].addEventListener("click", () => {
   const source = currentStory();
   if (!source || !state.selectedHeadline || source.headline_ids.length < 2) return;
+  beginStoryEdit();
   source.reviewed = false;
   source.headline_ids = source.headline_ids.filter((id) => id !== state.selectedHeadline);
   state.stories.push({
@@ -504,6 +629,7 @@ elements["merge-button"].addEventListener("click", () => {
   const source = currentStory();
   const target = state.stories.find((story) => story.story_id === elements["target-select"].value);
   if (!source || !target) return;
+  beginStoryEdit();
   target.reviewed = false;
   target.headline_ids.push(...source.headline_ids);
   target.ambiguous = target.ambiguous || source.ambiguous;
@@ -516,6 +642,7 @@ elements["merge-button"].addEventListener("click", () => {
 elements["ambiguous-button"].addEventListener("click", () => {
   const story = currentStory();
   if (!story) return;
+  beginStoryEdit();
   story.ambiguous = !story.ambiguous;
   story.reviewed = false;
   updateStories();
@@ -524,6 +651,7 @@ elements["ambiguous-button"].addEventListener("click", () => {
 elements["roundup-button"].addEventListener("click", () => {
   const story = currentStory();
   if (!story) return;
+  beginStoryEdit();
   story.roundup = !story.roundup;
   story.reviewed = false;
   updateStories();
@@ -561,15 +689,24 @@ elements["pair-different"].addEventListener("click", () => savePairLabel(0));
 elements["pair-ambiguous"].addEventListener("click", () => savePairLabel(null, true));
 
 document.addEventListener("keydown", (event) => {
-  if (
-    event.altKey
-    || event.ctrlKey
-    || event.metaKey
-    || event.target.matches("input:not([type=radio]), select, textarea")
-  ) {
+  if (event.altKey || event.target.matches("input:not([type=radio]), select, textarea")) {
     return;
   }
   const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && currentMode() === "story") {
+    if (key === "z" && event.shiftKey) {
+      event.preventDefault();
+      redoStoryEdit();
+    } else if (key === "z") {
+      event.preventDefault();
+      undoStoryEdit();
+    } else if (key === "y") {
+      event.preventDefault();
+      redoStoryEdit();
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) return;
   if (currentMode() === "pair") {
     if (key === "1") savePairLabel(1);
     if (key === "2") savePairLabel(0);

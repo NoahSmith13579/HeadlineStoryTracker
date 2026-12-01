@@ -38,6 +38,25 @@
           </div>
           <progress id="review-progress-bar" max="1" value="0" aria-label="Human-reviewed stories"></progress>
         </div>
+        <div class="story-overview">
+          <div class="overview-heading">
+            <div>
+              <h2>Story overview</h2>
+              <p>Choose a group to review. Status and headline count are shown at a glance.</p>
+            </div>
+            <label>Filter stories
+              <select id="story-filter" disabled>
+                <option value="all">All stories</option>
+                <option value="needs-review">Needs review</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="ambiguous">Ambiguous</option>
+                <option value="roundup">Roundup</option>
+                <option value="single">Single headline</option>
+              </select>
+            </label>
+          </div>
+          <div id="story-overview-list" class="story-overview-list" aria-label="Story overview results"></div>
+        </div>
         <div class="toolbar">
           <label>Search story headlines
             <input id="story-search" type="search" placeholder="Search headline text" disabled>
@@ -55,6 +74,8 @@
           <button id="next-story-button" type="button" disabled title="Shortcut: N">Next story (N)</button>
           <button id="next-unreviewed-button" type="button" disabled title="Shortcut: U">Next needs review (U)</button>
           <button id="review-toggle-button" type="button" disabled title="Shortcut: V">Mark reviewed (V)</button>
+          <button id="undo-button" type="button" disabled title="Shortcut: Ctrl+Z">Undo</button>
+          <button id="redo-button" type="button" disabled title="Shortcut: Ctrl+Y">Redo</button>
           <button id="move-button" type="button" disabled title="Shortcut: M">Move selected (M)</button>
           <button id="split-button" type="button" disabled title="Shortcut: S">Split off (S)</button>
           <button id="merge-button" type="button" disabled title="Shortcut: G">Merge into target (G)</button>
@@ -68,9 +89,9 @@
         <div id="headline-list" class="headline-list" aria-live="polite"></div>
         <p class="shortcuts">Review each story and mark it reviewed when its group looks right.
           P/N navigate stories, U goes to the next story needing review, and V toggles review
-          status. Select one headline: M moves it, S splits it off, G merges into the target,
-          A toggles ambiguity, and R toggles roundup. Any label change marks affected stories as
-          needing review again.</p>
+          status. Ctrl+Z undoes and Ctrl+Y redoes story edits. Select one headline: M moves it,
+          S splits it off, G merges into the target, A toggles ambiguity, and R toggles roundup.
+          Any label change marks affected stories as needing review again.</p>
       </section>
 
       <section id="pair-mode" aria-labelledby="pair-mode-button" hidden>
