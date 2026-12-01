@@ -75,6 +75,8 @@ class LightGBMPairModel:
         if self.model is None:
             raise RuntimeError("model has not been fitted")
         matrix = np.asarray(features, dtype=np.float64)
+        if hasattr(self.model, "booster_"):
+            return np.asarray(self.model.booster_.predict(matrix), dtype=np.float64)
         probabilities = self.model.predict_proba(matrix)
         return np.asarray(probabilities[:, 1], dtype=np.float64)
 

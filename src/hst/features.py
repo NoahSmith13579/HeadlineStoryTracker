@@ -189,8 +189,8 @@ def entity_only_count(a: str, b: str) -> int:
 def main_entity_appears_in_other(a: str, b: str) -> float:
     entities_a = set().union(*(values for values in extract_entities(a).values()))
     entities_b = set().union(*(values for values in extract_entities(b).values()))
-    main_a = sorted(entities_a, key=len, reverse=True)[0] if entities_a else ""
-    main_b = sorted(entities_b, key=len, reverse=True)[0] if entities_b else ""
+    main_a = min(entities_a, key=lambda value: (-len(value), value)) if entities_a else ""
+    main_b = min(entities_b, key=lambda value: (-len(value), value)) if entities_b else ""
     return float(
         (bool(main_a) and main_a in b.casefold())
         or (bool(main_b) and main_b in a.casefold())
@@ -351,8 +351,8 @@ class PairFeatureExtractor:
         entities_b = extract_entities(title_b)
         all_a = set().union(*(values for values in entities_a.values()))
         all_b = set().union(*(values for values in entities_b.values()))
-        main_a = sorted(all_a, key=len, reverse=True)[0] if all_a else ""
-        main_b = sorted(all_b, key=len, reverse=True)[0] if all_b else ""
+        main_a = min(all_a, key=lambda value: (-len(value), value)) if all_a else ""
+        main_b = min(all_b, key=lambda value: (-len(value), value)) if all_b else ""
 
         minilm = 0.0
         secondary = 0.0

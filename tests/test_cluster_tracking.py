@@ -29,6 +29,36 @@ def test_cluster_clamps_cosine_rounding_above_one():
     assert cluster_headlines(["a", "b"], pairs, 0.65) == [["a", "b"]]
 
 
+def test_cluster_accepts_probability_pairs_and_linkage_modes():
+    ids = ["a", "b", "c"]
+    pairs = [
+        {"a_id": "a", "b_id": "b", "probability": 0.9, "time_gap_hours": 1},
+        {"a_id": "b", "b_id": "c", "probability": 0.7, "time_gap_hours": 1},
+    ]
+    average = cluster_headlines(ids, pairs, 0.65, method="average")
+    single = cluster_headlines(ids, pairs, 0.65, method="single")
+    complete = cluster_headlines(ids, pairs, 0.65, method="complete")
+    assert ["a", "b"] in average
+    assert set(map(tuple, single)) in ({("a", "b", "c")},)
+    assert len(complete) >= 2
+
+
+def test_tune_tau_cluster_is_validation_b3_f1():
+    from hst.cluster import tune_tau_cluster
+
+    ids = ["a", "b", "c"]
+    pairs = [
+        {"a_id": "a", "b_id": "b", "probability": 0.9, "time_gap_hours": 1},
+    ]
+    tau, metrics = tune_tau_cluster(
+        ids,
+        pairs,
+        {"a": "story-1", "b": "story-1", "c": "story-2"},
+    )
+    assert 0 <= tau <= 1
+    assert 0 <= metrics["b_cubed_f1"] <= 1
+
+
 def test_blocking_respects_window_and_top_k():
     now = datetime(2026, 11, 20, tzinfo=UTC)
     embeddings = np.array([

@@ -1,0 +1,1854 @@
+[
+  {
+    "headline_ids": [
+      "0d4e79dfde5ce050",
+      "274c5ab742ac673b",
+      "5c3cc56ec5804dc7",
+      "5d0ea6972c9f0e59",
+      "75b7242c44a9c653",
+      "775d27b357e32922",
+      "7b0082a23aeb5f14",
+      "7b396d8d476723d4",
+      "8183f4f2970ccb3c",
+      "ae2e8e2caf29fdfa",
+      "da1491c637da19f2",
+      "f2286b4f32edfc60"
+    ],
+    "single_linkage": [
+      "0d4e79dfde5ce050",
+      "274c5ab742ac673b",
+      "5c3cc56ec5804dc7",
+      "5d0ea6972c9f0e59",
+      "75b7242c44a9c653",
+      "775d27b357e32922",
+      "7b0082a23aeb5f14",
+      "7b396d8d476723d4",
+      "8183f4f2970ccb3c",
+      "ae2e8e2caf29fdfa",
+      "da1491c637da19f2",
+      "f2286b4f32edfc60"
+    ],
+    "average_linkage": [
+      [
+        "0d4e79dfde5ce050"
+      ],
+      [
+        "274c5ab742ac673b",
+        "7b396d8d476723d4",
+        "ae2e8e2caf29fdfa"
+      ],
+      [
+        "5c3cc56ec5804dc7",
+        "5d0ea6972c9f0e59",
+        "75b7242c44a9c653",
+        "7b0082a23aeb5f14",
+        "8183f4f2970ccb3c",
+        "da1491c637da19f2",
+        "f2286b4f32edfc60"
+      ],
+      [
+        "775d27b357e32922"
+      ]
+    ],
+    "candidate_pairs": [
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "274c5ab742ac673b",
+        "cosine": 0.7130149602890015,
+        "time_gap_hours": 12.378055555555555
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "5c3cc56ec5804dc7",
+        "cosine": 0.5252425670623779,
+        "time_gap_hours": 16.04277777777778
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "5d0ea6972c9f0e59",
+        "cosine": 0.4769259989261627,
+        "time_gap_hours": 52.47222222222222
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "75b7242c44a9c653",
+        "cosine": 0.6730474829673767,
+        "time_gap_hours": 1.8719444444444444
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.5069959759712219,
+        "time_gap_hours": 18.39027777777778
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.6172409653663635,
+        "time_gap_hours": 14.998333333333333
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.5446964502334595,
+        "time_gap_hours": 10.87888888888889
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.5273087620735168,
+        "time_gap_hours": 0.1525
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.4794895350933075,
+        "time_gap_hours": 8.74638888888889
+      },
+      {
+        "a_id": "0d4e79dfde5ce050",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.5553072690963745,
+        "time_gap_hours": 11.658611111111112
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "5c3cc56ec5804dc7",
+        "cosine": 0.6833053231239319,
+        "time_gap_hours": 3.664722222222222
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "5d0ea6972c9f0e59",
+        "cosine": 0.5983593463897705,
+        "time_gap_hours": 64.85027777777778
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "75b7242c44a9c653",
+        "cosine": 0.7866058349609375,
+        "time_gap_hours": 14.25
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "775d27b357e32922",
+        "cosine": 0.5185678005218506,
+        "time_gap_hours": 43.028055555555554
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.7112782001495361,
+        "time_gap_hours": 6.012222222222222
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.8232753276824951,
+        "time_gap_hours": 27.37638888888889
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.6631667613983154,
+        "time_gap_hours": 1.4991666666666668
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.7546051740646362,
+        "time_gap_hours": 12.225555555555555
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.558002233505249,
+        "time_gap_hours": 3.631666666666667
+      },
+      {
+        "a_id": "274c5ab742ac673b",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.7099446058273315,
+        "time_gap_hours": 0.7194444444444444
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "5d0ea6972c9f0e59",
+        "cosine": 0.6795557737350464,
+        "time_gap_hours": 68.515
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "75b7242c44a9c653",
+        "cosine": 0.7471928596496582,
+        "time_gap_hours": 17.914722222222224
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "775d27b357e32922",
+        "cosine": 0.38164037466049194,
+        "time_gap_hours": 46.69277777777778
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.6498875617980957,
+        "time_gap_hours": 2.3475
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.5623165369033813,
+        "time_gap_hours": 31.04111111111111
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.6942251324653625,
+        "time_gap_hours": 5.163888888888889
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.5882377624511719,
+        "time_gap_hours": 15.890277777777778
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.585973858833313,
+        "time_gap_hours": 7.296388888888889
+      },
+      {
+        "a_id": "5c3cc56ec5804dc7",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.748039186000824,
+        "time_gap_hours": 4.384166666666666
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "75b7242c44a9c653",
+        "cosine": 0.6967267990112305,
+        "time_gap_hours": 50.60027777777778
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.6148766875267029,
+        "time_gap_hours": 70.8625
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.45459163188934326,
+        "time_gap_hours": 37.47388888888889
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.6169314384460449,
+        "time_gap_hours": 63.35111111111111
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.43271464109420776,
+        "time_gap_hours": 52.624722222222225
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.624179482460022,
+        "time_gap_hours": 61.21861111111111
+      },
+      {
+        "a_id": "5d0ea6972c9f0e59",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.6518876552581787,
+        "time_gap_hours": 64.13083333333333
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "775d27b357e32922",
+        "cosine": 0.38019418716430664,
+        "time_gap_hours": 28.778055555555557
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.6644330620765686,
+        "time_gap_hours": 20.26222222222222
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.6672155857086182,
+        "time_gap_hours": 13.126388888888888
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.6521679759025574,
+        "time_gap_hours": 12.750833333333333
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.6035136580467224,
+        "time_gap_hours": 2.0244444444444443
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.6121384501457214,
+        "time_gap_hours": 10.618333333333334
+      },
+      {
+        "a_id": "75b7242c44a9c653",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.7115398645401001,
+        "time_gap_hours": 13.530555555555555
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "7b0082a23aeb5f14",
+        "cosine": 0.4857138395309448,
+        "time_gap_hours": 49.040277777777774
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.5449002981185913,
+        "time_gap_hours": 15.651666666666667
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.4881889820098877,
+        "time_gap_hours": 41.528888888888886
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.6581968665122986,
+        "time_gap_hours": 30.8025
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.34893956780433655,
+        "time_gap_hours": 39.396388888888886
+      },
+      {
+        "a_id": "775d27b357e32922",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.4428420662879944,
+        "time_gap_hours": 42.30861111111111
+      },
+      {
+        "a_id": "7b0082a23aeb5f14",
+        "b_id": "7b396d8d476723d4",
+        "cosine": 0.6773018836975098,
+        "time_gap_hours": 33.38861111111111
+      },
+      {
+        "a_id": "7b0082a23aeb5f14",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.8022913932800293,
+        "time_gap_hours": 7.511388888888889
+      },
+      {
+        "a_id": "7b0082a23aeb5f14",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.6045539975166321,
+        "time_gap_hours": 18.23777777777778
+      },
+      {
+        "a_id": "7b0082a23aeb5f14",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.7100815773010254,
+        "time_gap_hours": 9.643888888888888
+      },
+      {
+        "a_id": "7b0082a23aeb5f14",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.7834153175354004,
+        "time_gap_hours": 6.7316666666666665
+      },
+      {
+        "a_id": "7b396d8d476723d4",
+        "b_id": "8183f4f2970ccb3c",
+        "cosine": 0.6462451219558716,
+        "time_gap_hours": 25.877222222222223
+      },
+      {
+        "a_id": "7b396d8d476723d4",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.7179919481277466,
+        "time_gap_hours": 15.150833333333333
+      },
+      {
+        "a_id": "7b396d8d476723d4",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.5254068374633789,
+        "time_gap_hours": 23.744722222222222
+      },
+      {
+        "a_id": "7b396d8d476723d4",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.6826240420341492,
+        "time_gap_hours": 26.656944444444445
+      },
+      {
+        "a_id": "8183f4f2970ccb3c",
+        "b_id": "ae2e8e2caf29fdfa",
+        "cosine": 0.6247904896736145,
+        "time_gap_hours": 10.72638888888889
+      },
+      {
+        "a_id": "8183f4f2970ccb3c",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.6848522424697876,
+        "time_gap_hours": 2.1325
+      },
+      {
+        "a_id": "8183f4f2970ccb3c",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.8698415756225586,
+        "time_gap_hours": 0.7797222222222222
+      },
+      {
+        "a_id": "ae2e8e2caf29fdfa",
+        "b_id": "da1491c637da19f2",
+        "cosine": 0.4970318078994751,
+        "time_gap_hours": 8.59388888888889
+      },
+      {
+        "a_id": "ae2e8e2caf29fdfa",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.6501719951629639,
+        "time_gap_hours": 11.50611111111111
+      },
+      {
+        "a_id": "da1491c637da19f2",
+        "b_id": "f2286b4f32edfc60",
+        "cosine": 0.6715525388717651,
+        "time_gap_hours": 2.9122222222222223
+      }
+    ],
+    "story_labels": {
+      "0d4e79dfde5ce050": "s_258c9588",
+      "274c5ab742ac673b": "s_6e21213d",
+      "5c3cc56ec5804dc7": "s_6e21213d",
+      "5d0ea6972c9f0e59": "s_6e21213d",
+      "75b7242c44a9c653": "s_6e21213d",
+      "775d27b357e32922": "s_da77bac6",
+      "7b0082a23aeb5f14": "s_6e21213d",
+      "7b396d8d476723d4": "s_6e21213d",
+      "8183f4f2970ccb3c": "s_6e21213d",
+      "ae2e8e2caf29fdfa": "s_6e21213d",
+      "da1491c637da19f2": "s_6e21213d",
+      "f2286b4f32edfc60": "s_6e21213d"
+    },
+    "headlines": [
+      {
+        "id": "0d4e79dfde5ce050",
+        "title": "From Chinese Factory Town to the Nvidia Scandal: The Rise of Alice Huang",
+        "source_id": "nyt_home",
+        "published_at": "2026-11-24T10:03:11Z"
+      },
+      {
+        "id": "274c5ab742ac673b",
+        "title": "A comeback for the ages: Trump's influence on Huang's return to Nvidia",
+        "source_id": "bbc_us",
+        "published_at": "2026-11-23T21:40:30Z"
+      },
+      {
+        "id": "5c3cc56ec5804dc7",
+        "title": "6 Questions About Jensen Huang's Stunning Return as Nvidia CEO",
+        "source_id": "time",
+        "published_at": "2026-11-23T18:00:37Z"
+      },
+      {
+        "id": "5d0ea6972c9f0e59",
+        "title": "Denny\u2019s celebrates Jensen Huang return to Nvidia: \u2018Your booth is waiting\u2019",
+        "source_id": "thehill",
+        "published_at": "2026-11-26T14:31:31Z"
+      },
+      {
+        "id": "75b7242c44a9c653",
+        "title": "For China, Jensen Huang\u2019s Return to Nvidia Is a Mixed Blessing",
+        "source_id": "nyt_world",
+        "published_at": "2026-11-24T11:55:30Z"
+      },
+      {
+        "id": "775d27b357e32922",
+        "title": "Trump's accounts traded Nvidia shares 44 times this year, records show",
+        "source_id": "bbc_us",
+        "published_at": "2026-11-25T16:42:11Z"
+      },
+      {
+        "id": "7b0082a23aeb5f14",
+        "title": "Trump says he spoke \u2018directly and indirectly\u2019 with Nvidia\u2019s board about reinstating Jensen Huang",
+        "source_id": "nbc",
+        "published_at": "2026-11-23T15:39:46Z"
+      },
+      {
+        "id": "7b396d8d476723d4",
+        "title": "With Huang rescue, Trump riskily ties his political fortunes to Nvidia",
+        "source_id": "bbc_us",
+        "published_at": "2026-11-25T01:03:05Z"
+      },
+      {
+        "id": "8183f4f2970ccb3c",
+        "title": "Nvidia reinstates CEO Jensen Huang after affair with alleged spy as Trump says 'I made the deal'",
+        "source_id": "bbc_us",
+        "published_at": "2026-11-23T23:10:27Z"
+      },
+      {
+        "id": "ae2e8e2caf29fdfa",
+        "title": "Trump made up to $15m on Nvidia stock after Huang\u2019s return",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-24T09:54:02Z"
+      },
+      {
+        "id": "da1491c637da19f2",
+        "title": "Nvidia's Jensen Huang still testifying before Congress next week",
+        "source_id": "cbs",
+        "published_at": "2026-11-24T01:18:24Z"
+      },
+      {
+        "id": "f2286b4f32edfc60",
+        "title": "Jensen Huang reinstated as Nvidia CEO after Trump intervenes",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-23T22:23:40Z"
+      }
+    ]
+  },
+  {
+    "headline_ids": [
+      "101253e974b17a8e",
+      "15b6572edccbba69",
+      "2738467f9fa8913f",
+      "3311ad328045cc41",
+      "3bddea47236dea3b",
+      "44e56aa1d4a0e05e",
+      "48074c1fbfd53885",
+      "4fa2e6869078e762",
+      "5b99461c51325257",
+      "97c498d1b11d4753",
+      "9c014c4eeef0f1cd",
+      "a1a8b4c85c6098f3",
+      "c28bb0d61a908ac4",
+      "ca50e27920630fd1",
+      "e0b4fa9f4d6de614",
+      "e81871a89f27f6a7"
+    ],
+    "single_linkage": [
+      "101253e974b17a8e",
+      "15b6572edccbba69",
+      "2738467f9fa8913f",
+      "3311ad328045cc41",
+      "3bddea47236dea3b",
+      "44e56aa1d4a0e05e",
+      "48074c1fbfd53885",
+      "4fa2e6869078e762",
+      "5b99461c51325257",
+      "97c498d1b11d4753",
+      "9c014c4eeef0f1cd",
+      "a1a8b4c85c6098f3",
+      "c28bb0d61a908ac4",
+      "ca50e27920630fd1",
+      "e0b4fa9f4d6de614",
+      "e81871a89f27f6a7"
+    ],
+    "average_linkage": [
+      [
+        "101253e974b17a8e",
+        "15b6572edccbba69",
+        "3bddea47236dea3b",
+        "44e56aa1d4a0e05e",
+        "48074c1fbfd53885",
+        "5b99461c51325257",
+        "ca50e27920630fd1",
+        "e0b4fa9f4d6de614",
+        "e81871a89f27f6a7"
+      ],
+      [
+        "2738467f9fa8913f"
+      ],
+      [
+        "3311ad328045cc41",
+        "4fa2e6869078e762",
+        "9c014c4eeef0f1cd",
+        "c28bb0d61a908ac4"
+      ],
+      [
+        "97c498d1b11d4753"
+      ],
+      [
+        "a1a8b4c85c6098f3"
+      ]
+    ],
+    "candidate_pairs": [
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "15b6572edccbba69",
+        "cosine": 0.8314597606658936,
+        "time_gap_hours": 42.134166666666665
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "2738467f9fa8913f",
+        "cosine": 0.5592424273490906,
+        "time_gap_hours": 17.871666666666666
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "3311ad328045cc41",
+        "cosine": 0.5430622696876526,
+        "time_gap_hours": 18.20888888888889
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "3bddea47236dea3b",
+        "cosine": 0.7354692220687866,
+        "time_gap_hours": 27.54277777777778
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "44e56aa1d4a0e05e",
+        "cosine": 0.763587236404419,
+        "time_gap_hours": 27.581944444444446
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.7336944341659546,
+        "time_gap_hours": 22.401944444444446
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.42952626943588257,
+        "time_gap_hours": 24.325833333333332
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.786788821220398,
+        "time_gap_hours": 4.525555555555556
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.5516961812973022,
+        "time_gap_hours": 20.353055555555557
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.5816773176193237,
+        "time_gap_hours": 24.675833333333333
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5151067972183228,
+        "time_gap_hours": 47.82111111111111
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.8229897618293762,
+        "time_gap_hours": 22.58222222222222
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.7522249221801758,
+        "time_gap_hours": 0.5683333333333334
+      },
+      {
+        "a_id": "101253e974b17a8e",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.7294660806655884,
+        "time_gap_hours": 54.015277777777776
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "2738467f9fa8913f",
+        "cosine": 0.4619353413581848,
+        "time_gap_hours": 24.2625
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "3311ad328045cc41",
+        "cosine": 0.5338776707649231,
+        "time_gap_hours": 23.92527777777778
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "3bddea47236dea3b",
+        "cosine": 0.713455855846405,
+        "time_gap_hours": 14.591388888888888
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "44e56aa1d4a0e05e",
+        "cosine": 0.7750615477561951,
+        "time_gap_hours": 14.552222222222222
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.7782279253005981,
+        "time_gap_hours": 19.732222222222223
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.45976021885871887,
+        "time_gap_hours": 17.808333333333334
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.7182371616363525,
+        "time_gap_hours": 37.60861111111111
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "97c498d1b11d4753",
+        "cosine": 0.7350589036941528,
+        "time_gap_hours": 56.80111111111111
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.5716652870178223,
+        "time_gap_hours": 21.781111111111112
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.5526182651519775,
+        "time_gap_hours": 17.458333333333332
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5142377614974976,
+        "time_gap_hours": 5.686944444444444
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.7990326285362244,
+        "time_gap_hours": 19.551944444444445
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.7956315875053406,
+        "time_gap_hours": 41.56583333333333
+      },
+      {
+        "a_id": "15b6572edccbba69",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.708995521068573,
+        "time_gap_hours": 11.88111111111111
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "3311ad328045cc41",
+        "cosine": 0.5987532138824463,
+        "time_gap_hours": 0.3372222222222222
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "3bddea47236dea3b",
+        "cosine": 0.5442671775817871,
+        "time_gap_hours": 9.671111111111111
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "44e56aa1d4a0e05e",
+        "cosine": 0.5605232119560242,
+        "time_gap_hours": 9.710277777777778
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.5096015930175781,
+        "time_gap_hours": 4.530277777777778
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.5346641540527344,
+        "time_gap_hours": 6.454166666666667
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.5127090215682983,
+        "time_gap_hours": 13.346111111111112
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.6543527841567993,
+        "time_gap_hours": 2.481388888888889
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.645148754119873,
+        "time_gap_hours": 6.804166666666666
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5821906924247742,
+        "time_gap_hours": 29.949444444444445
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.546069860458374,
+        "time_gap_hours": 4.710555555555556
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.5167595744132996,
+        "time_gap_hours": 17.303333333333335
+      },
+      {
+        "a_id": "2738467f9fa8913f",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.5347659587860107,
+        "time_gap_hours": 36.14361111111111
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "3bddea47236dea3b",
+        "cosine": 0.5983009934425354,
+        "time_gap_hours": 9.33388888888889
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "44e56aa1d4a0e05e",
+        "cosine": 0.6122531890869141,
+        "time_gap_hours": 9.373055555555556
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.5993894338607788,
+        "time_gap_hours": 4.1930555555555555
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.6672816276550293,
+        "time_gap_hours": 6.116944444444444
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.5600717067718506,
+        "time_gap_hours": 13.683333333333334
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.7690633535385132,
+        "time_gap_hours": 2.1441666666666666
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.6200571060180664,
+        "time_gap_hours": 6.466944444444445
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.6284208297729492,
+        "time_gap_hours": 29.612222222222222
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.5983395576477051,
+        "time_gap_hours": 4.373333333333333
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.6513429880142212,
+        "time_gap_hours": 17.640555555555554
+      },
+      {
+        "a_id": "3311ad328045cc41",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.5316777229309082,
+        "time_gap_hours": 35.80638888888889
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "44e56aa1d4a0e05e",
+        "cosine": 0.781977653503418,
+        "time_gap_hours": 0.03916666666666667
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.6108797192573547,
+        "time_gap_hours": 5.140833333333333
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.7107694745063782,
+        "time_gap_hours": 3.2169444444444446
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.7044185400009155,
+        "time_gap_hours": 23.017222222222223
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "97c498d1b11d4753",
+        "cosine": 0.7243556380271912,
+        "time_gap_hours": 71.3925
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.6378399133682251,
+        "time_gap_hours": 7.189722222222223
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.6163142919540405,
+        "time_gap_hours": 2.8669444444444445
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5501903295516968,
+        "time_gap_hours": 20.278333333333332
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.8382341265678406,
+        "time_gap_hours": 4.960555555555556
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.8441523313522339,
+        "time_gap_hours": 26.974444444444444
+      },
+      {
+        "a_id": "3bddea47236dea3b",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6080392599105835,
+        "time_gap_hours": 26.4725
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "48074c1fbfd53885",
+        "cosine": 0.6472705006599426,
+        "time_gap_hours": 5.18
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "4fa2e6869078e762",
+        "cosine": 0.5779885053634644,
+        "time_gap_hours": 3.256111111111111
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.714867889881134,
+        "time_gap_hours": 23.05638888888889
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "97c498d1b11d4753",
+        "cosine": 0.7176581621170044,
+        "time_gap_hours": 71.35333333333334
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.6329277753829956,
+        "time_gap_hours": 7.228888888888889
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.6567072868347168,
+        "time_gap_hours": 2.906111111111111
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5789259672164917,
+        "time_gap_hours": 20.239166666666666
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.7920364141464233,
+        "time_gap_hours": 4.999722222222222
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.757197916507721,
+        "time_gap_hours": 27.01361111111111
+      },
+      {
+        "a_id": "44e56aa1d4a0e05e",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6428149342536926,
+        "time_gap_hours": 26.433333333333334
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.7067157626152039,
+        "time_gap_hours": 17.87638888888889
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.4828871488571167,
+        "time_gap_hours": 2.048888888888889
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.5245126485824585,
+        "time_gap_hours": 2.273888888888889
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.4613298773765564,
+        "time_gap_hours": 25.419166666666666
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.7188084125518799,
+        "time_gap_hours": 0.1802777777777778
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.7373424768447876,
+        "time_gap_hours": 21.83361111111111
+      },
+      {
+        "a_id": "48074c1fbfd53885",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.7860472798347473,
+        "time_gap_hours": 31.613333333333333
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "5b99461c51325257",
+        "cosine": 0.41856035590171814,
+        "time_gap_hours": 19.80027777777778
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.7168604135513306,
+        "time_gap_hours": 3.972777777777778
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.6319410800933838,
+        "time_gap_hours": 0.35
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.666320264339447,
+        "time_gap_hours": 23.495277777777776
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.5142490267753601,
+        "time_gap_hours": 1.743611111111111
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.5722097754478455,
+        "time_gap_hours": 23.7575
+      },
+      {
+        "a_id": "4fa2e6869078e762",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.4497409164905548,
+        "time_gap_hours": 29.689444444444444
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "9c014c4eeef0f1cd",
+        "cosine": 0.5059363842010498,
+        "time_gap_hours": 15.8275
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.5580030679702759,
+        "time_gap_hours": 20.150277777777777
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.4773891568183899,
+        "time_gap_hours": 43.29555555555555
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.7833659648895264,
+        "time_gap_hours": 18.05666666666667
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.7585111856460571,
+        "time_gap_hours": 3.957222222222222
+      },
+      {
+        "a_id": "5b99461c51325257",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.7895665764808655,
+        "time_gap_hours": 49.48972222222222
+      },
+      {
+        "a_id": "97c498d1b11d4753",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.6462440490722656,
+        "time_gap_hours": 51.11416666666667
+      },
+      {
+        "a_id": "97c498d1b11d4753",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6364308595657349,
+        "time_gap_hours": 44.92
+      },
+      {
+        "a_id": "9c014c4eeef0f1cd",
+        "b_id": "a1a8b4c85c6098f3",
+        "cosine": 0.576238751411438,
+        "time_gap_hours": 4.322777777777778
+      },
+      {
+        "a_id": "9c014c4eeef0f1cd",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.7365176677703857,
+        "time_gap_hours": 27.468055555555555
+      },
+      {
+        "a_id": "9c014c4eeef0f1cd",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.5921357870101929,
+        "time_gap_hours": 2.2291666666666665
+      },
+      {
+        "a_id": "9c014c4eeef0f1cd",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.7011473178863525,
+        "time_gap_hours": 19.78472222222222
+      },
+      {
+        "a_id": "9c014c4eeef0f1cd",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.4900796413421631,
+        "time_gap_hours": 33.66222222222222
+      },
+      {
+        "a_id": "a1a8b4c85c6098f3",
+        "b_id": "c28bb0d61a908ac4",
+        "cosine": 0.5067781805992126,
+        "time_gap_hours": 23.14527777777778
+      },
+      {
+        "a_id": "a1a8b4c85c6098f3",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.5372623205184937,
+        "time_gap_hours": 2.093611111111111
+      },
+      {
+        "a_id": "a1a8b4c85c6098f3",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.49717432260513306,
+        "time_gap_hours": 24.1075
+      },
+      {
+        "a_id": "a1a8b4c85c6098f3",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6256484985351562,
+        "time_gap_hours": 29.339444444444446
+      },
+      {
+        "a_id": "c28bb0d61a908ac4",
+        "b_id": "ca50e27920630fd1",
+        "cosine": 0.5355367660522461,
+        "time_gap_hours": 25.238888888888887
+      },
+      {
+        "a_id": "c28bb0d61a908ac4",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.5756376385688782,
+        "time_gap_hours": 47.25277777777778
+      },
+      {
+        "a_id": "c28bb0d61a908ac4",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6320065259933472,
+        "time_gap_hours": 6.194166666666667
+      },
+      {
+        "a_id": "ca50e27920630fd1",
+        "b_id": "e0b4fa9f4d6de614",
+        "cosine": 0.8717420101165771,
+        "time_gap_hours": 22.01388888888889
+      },
+      {
+        "a_id": "ca50e27920630fd1",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.7017233371734619,
+        "time_gap_hours": 31.433055555555555
+      },
+      {
+        "a_id": "e0b4fa9f4d6de614",
+        "b_id": "e81871a89f27f6a7",
+        "cosine": 0.6446793079376221,
+        "time_gap_hours": 53.44694444444445
+      }
+    ],
+    "story_labels": {
+      "101253e974b17a8e": "s_22a02c22",
+      "15b6572edccbba69": "s_22a02c22",
+      "2738467f9fa8913f": "s_22a02c22",
+      "3311ad328045cc41": "s_22a02c22",
+      "3bddea47236dea3b": "s_22a02c22",
+      "44e56aa1d4a0e05e": "s_22a02c22",
+      "48074c1fbfd53885": "s_22a02c22",
+      "4fa2e6869078e762": "s_22a02c22",
+      "5b99461c51325257": "s_22a02c22",
+      "97c498d1b11d4753": "s_295db229",
+      "9c014c4eeef0f1cd": "s_22a02c22",
+      "a1a8b4c85c6098f3": "s_22a02c22",
+      "c28bb0d61a908ac4": "s_22a02c22",
+      "ca50e27920630fd1": "s_22a02c22",
+      "e0b4fa9f4d6de614": "s_22a02c22",
+      "e81871a89f27f6a7": "s_22a02c22"
+    },
+    "headlines": [
+      {
+        "id": "101253e974b17a8e",
+        "title": "The Failed U.N. COP31 Deal Reveals a New Reality for Climate Action",
+        "source_id": "time",
+        "published_at": "2026-11-23T16:52:55Z"
+      },
+      {
+        "id": "15b6572edccbba69",
+        "title": "Will COP31 end with a new global climate deal?",
+        "source_id": "bbc_science",
+        "published_at": "2026-11-21T22:44:52Z"
+      },
+      {
+        "id": "2738467f9fa8913f",
+        "title": "In their own words: Leaders at UN climate talks discuss why negotiations ended without deal",
+        "source_id": "pbs",
+        "published_at": "2026-11-22T23:00:37Z"
+      },
+      {
+        "id": "3311ad328045cc41",
+        "title": "What it's like at a climate conference as talks collapse",
+        "source_id": "npr",
+        "published_at": "2026-11-22T22:40:23Z"
+      },
+      {
+        "id": "3bddea47236dea3b",
+        "title": "COP31 climate talks break down after angry dispute over fossil fuels",
+        "source_id": "nbc",
+        "published_at": "2026-11-22T13:20:21Z"
+      },
+      {
+        "id": "44e56aa1d4a0e05e",
+        "title": "COP31 climate talks end without consensus on how to fund vulnerable countries or move the world away from coal, oil and gas use",
+        "source_id": "dw",
+        "published_at": "2026-11-22T13:18:00Z"
+      },
+      {
+        "id": "48074c1fbfd53885",
+        "title": "What's next after no deal at COP31 climate summit?",
+        "source_id": "bbc_science",
+        "published_at": "2026-11-22T18:28:48Z"
+      },
+      {
+        "id": "4fa2e6869078e762",
+        "title": "Climate change talks fall apart in final hours over fossil fuels",
+        "source_id": "npr",
+        "published_at": "2026-11-22T16:33:22Z"
+      },
+      {
+        "id": "5b99461c51325257",
+        "title": "Failure of Cop31 prompts calls for urgent reform of UN climate summits",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-23T12:21:23Z"
+      },
+      {
+        "id": "97c498d1b11d4753",
+        "title": "\u2018Shocking\u2019 Signs of Climate Change Add Urgency to COP31 Talks",
+        "source_id": "nyt_world",
+        "published_at": "2026-11-19T13:56:48Z"
+      },
+      {
+        "id": "9c014c4eeef0f1cd",
+        "title": "Why the World\u2019s Climate Talks Broke Down\u2014and What Happens Now",
+        "source_id": "time",
+        "published_at": "2026-11-22T20:31:44Z"
+      },
+      {
+        "id": "a1a8b4c85c6098f3",
+        "title": "UN climate conference ends without deal as countries clash over fossil fuels, finance",
+        "source_id": "abc",
+        "published_at": "2026-11-22T16:12:22Z"
+      },
+      {
+        "id": "c28bb0d61a908ac4",
+        "title": "Climate talks in overtime as nations wrestle with response to worsening global warming",
+        "source_id": "pbs",
+        "published_at": "2026-11-21T17:03:39Z"
+      },
+      {
+        "id": "ca50e27920630fd1",
+        "title": "COP31 fails to reach major climate deal as talks expose deep divisions",
+        "source_id": "bbc_world",
+        "published_at": "2026-11-22T18:17:59Z"
+      },
+      {
+        "id": "e0b4fa9f4d6de614",
+        "title": "COP31 Climate Talks Broke Down. Now What?",
+        "source_id": "nyt_world",
+        "published_at": "2026-11-23T16:18:49Z"
+      },
+      {
+        "id": "e81871a89f27f6a7",
+        "title": "COP31: UN Climate summit runs into overtime as deal remains elusive",
+        "source_id": "dw",
+        "published_at": "2026-11-21T10:52:00Z"
+      }
+    ]
+  },
+  {
+    "headline_ids": [
+      "19ad1deae6ecbe24",
+      "36e9ed36318426a3",
+      "43b6fbaa9d9f9265",
+      "87bfa8e1057d9cb8",
+      "969b3e367a9a8e12",
+      "9bb00bb4299b75cf",
+      "a133c870a360647d",
+      "a492d0564fb5ab74"
+    ],
+    "single_linkage": [
+      "19ad1deae6ecbe24",
+      "36e9ed36318426a3",
+      "43b6fbaa9d9f9265",
+      "87bfa8e1057d9cb8",
+      "969b3e367a9a8e12",
+      "9bb00bb4299b75cf",
+      "a133c870a360647d",
+      "a492d0564fb5ab74"
+    ],
+    "average_linkage": [
+      [
+        "19ad1deae6ecbe24",
+        "36e9ed36318426a3",
+        "43b6fbaa9d9f9265",
+        "87bfa8e1057d9cb8",
+        "a133c870a360647d"
+      ],
+      [
+        "969b3e367a9a8e12"
+      ],
+      [
+        "9bb00bb4299b75cf"
+      ],
+      [
+        "a492d0564fb5ab74"
+      ]
+    ],
+    "candidate_pairs": [
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "36e9ed36318426a3",
+        "cosine": 0.6243832111358643,
+        "time_gap_hours": 6.311944444444444
+      },
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "43b6fbaa9d9f9265",
+        "cosine": 0.6332262754440308,
+        "time_gap_hours": 4.791388888888889
+      },
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "87bfa8e1057d9cb8",
+        "cosine": 0.8425124883651733,
+        "time_gap_hours": 5.431666666666667
+      },
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "969b3e367a9a8e12",
+        "cosine": 0.56538987159729,
+        "time_gap_hours": 20.46388888888889
+      },
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.7554886341094971,
+        "time_gap_hours": 7.750277777777778
+      },
+      {
+        "a_id": "19ad1deae6ecbe24",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.6584306359291077,
+        "time_gap_hours": 10.32611111111111
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "43b6fbaa9d9f9265",
+        "cosine": 0.6065167188644409,
+        "time_gap_hours": 1.5205555555555557
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "87bfa8e1057d9cb8",
+        "cosine": 0.4993606507778168,
+        "time_gap_hours": 0.8802777777777778
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "969b3e367a9a8e12",
+        "cosine": 0.542853057384491,
+        "time_gap_hours": 14.151944444444444
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "9bb00bb4299b75cf",
+        "cosine": 0.4588280916213989,
+        "time_gap_hours": 66.51416666666667
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.7878096103668213,
+        "time_gap_hours": 1.4383333333333332
+      },
+      {
+        "a_id": "36e9ed36318426a3",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.6230262517929077,
+        "time_gap_hours": 4.014166666666667
+      },
+      {
+        "a_id": "43b6fbaa9d9f9265",
+        "b_id": "87bfa8e1057d9cb8",
+        "cosine": 0.7217694520950317,
+        "time_gap_hours": 0.6402777777777777
+      },
+      {
+        "a_id": "43b6fbaa9d9f9265",
+        "b_id": "969b3e367a9a8e12",
+        "cosine": 0.6882467865943909,
+        "time_gap_hours": 15.6725
+      },
+      {
+        "a_id": "43b6fbaa9d9f9265",
+        "b_id": "9bb00bb4299b75cf",
+        "cosine": 0.4288749098777771,
+        "time_gap_hours": 68.03472222222223
+      },
+      {
+        "a_id": "43b6fbaa9d9f9265",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.7733222842216492,
+        "time_gap_hours": 2.9588888888888887
+      },
+      {
+        "a_id": "43b6fbaa9d9f9265",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.530095100402832,
+        "time_gap_hours": 5.534722222222222
+      },
+      {
+        "a_id": "87bfa8e1057d9cb8",
+        "b_id": "969b3e367a9a8e12",
+        "cosine": 0.5818873643875122,
+        "time_gap_hours": 15.032222222222222
+      },
+      {
+        "a_id": "87bfa8e1057d9cb8",
+        "b_id": "9bb00bb4299b75cf",
+        "cosine": 0.6672617197036743,
+        "time_gap_hours": 67.39444444444445
+      },
+      {
+        "a_id": "87bfa8e1057d9cb8",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.7219415903091431,
+        "time_gap_hours": 2.318611111111111
+      },
+      {
+        "a_id": "87bfa8e1057d9cb8",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.6181815266609192,
+        "time_gap_hours": 4.894444444444445
+      },
+      {
+        "a_id": "969b3e367a9a8e12",
+        "b_id": "9bb00bb4299b75cf",
+        "cosine": 0.3602520823478699,
+        "time_gap_hours": 52.36222222222222
+      },
+      {
+        "a_id": "969b3e367a9a8e12",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.6438388824462891,
+        "time_gap_hours": 12.713611111111112
+      },
+      {
+        "a_id": "969b3e367a9a8e12",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.5066055655479431,
+        "time_gap_hours": 10.137777777777778
+      },
+      {
+        "a_id": "9bb00bb4299b75cf",
+        "b_id": "a133c870a360647d",
+        "cosine": 0.5729612112045288,
+        "time_gap_hours": 65.07583333333334
+      },
+      {
+        "a_id": "9bb00bb4299b75cf",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.5460270047187805,
+        "time_gap_hours": 62.5
+      },
+      {
+        "a_id": "a133c870a360647d",
+        "b_id": "a492d0564fb5ab74",
+        "cosine": 0.5779948830604553,
+        "time_gap_hours": 2.575833333333333
+      }
+    ],
+    "story_labels": {
+      "19ad1deae6ecbe24": "s_c0039777",
+      "36e9ed36318426a3": "s_c0039777",
+      "43b6fbaa9d9f9265": "s_c0039777",
+      "87bfa8e1057d9cb8": "s_c0039777",
+      "969b3e367a9a8e12": "s_c0039777",
+      "9bb00bb4299b75cf": "s_6aa13cf9",
+      "a133c870a360647d": "s_c0039777",
+      "a492d0564fb5ab74": "s_c0039777"
+    },
+    "headlines": [
+      {
+        "id": "19ad1deae6ecbe24",
+        "title": "Ukraine was behind attack on Russian warship off Libya: Zelensky",
+        "source_id": "thehill",
+        "published_at": "2026-11-23T18:01:34Z"
+      },
+      {
+        "id": "36e9ed36318426a3",
+        "title": "Ukraine confirms it used naval drones to strike two Russian ships off Libya",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-23T11:42:51Z"
+      },
+      {
+        "id": "43b6fbaa9d9f9265",
+        "title": "Ukrainian naval drones sank Russia's Merkury warship in Libya, Zelenskyy confirms",
+        "source_id": "abc",
+        "published_at": "2026-11-23T13:14:05Z"
+      },
+      {
+        "id": "87bfa8e1057d9cb8",
+        "title": "Zelenskyy hails \u2018exemplary Ukrainian operation\u2019 sinking Russian warship off Libya",
+        "source_id": "fox",
+        "published_at": "2026-11-23T12:35:40Z"
+      },
+      {
+        "id": "969b3e367a9a8e12",
+        "title": "Russian warship sinks in Benghazi after suspected Ukrainian drone attack",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-22T21:33:44Z"
+      },
+      {
+        "id": "9bb00bb4299b75cf",
+        "title": "Ukraine updates: Russian attack 'one of largest,' Zelenskyy says",
+        "source_id": "dw",
+        "published_at": "2026-11-20T17:12:00Z"
+      },
+      {
+        "id": "a133c870a360647d",
+        "title": "Ukrainian drones hit a Russian warship at a naval base in Libya, Zelenskyy says",
+        "source_id": "npr",
+        "published_at": "2026-11-23T10:16:33Z"
+      },
+      {
+        "id": "a492d0564fb5ab74",
+        "title": "Ukraine updates: Kyiv claims strike that sank Russian ship off Libya",
+        "source_id": "dw",
+        "published_at": "2026-11-23T07:42:00Z"
+      }
+    ]
+  },
+  {
+    "headline_ids": [
+      "2beb843ef705bc92",
+      "66fe12a9f2069860",
+      "92ff97489b39e78f",
+      "cc8b3607852ce09d",
+      "e8dfe408cf0016d4"
+    ],
+    "single_linkage": [
+      "2beb843ef705bc92",
+      "66fe12a9f2069860",
+      "92ff97489b39e78f",
+      "cc8b3607852ce09d",
+      "e8dfe408cf0016d4"
+    ],
+    "average_linkage": [
+      [
+        "2beb843ef705bc92",
+        "92ff97489b39e78f",
+        "cc8b3607852ce09d",
+        "e8dfe408cf0016d4"
+      ],
+      [
+        "66fe12a9f2069860"
+      ]
+    ],
+    "candidate_pairs": [
+      {
+        "a_id": "2beb843ef705bc92",
+        "b_id": "66fe12a9f2069860",
+        "cosine": 0.6369462013244629,
+        "time_gap_hours": 0.017777777777777778
+      },
+      {
+        "a_id": "2beb843ef705bc92",
+        "b_id": "92ff97489b39e78f",
+        "cosine": 0.8202334642410278,
+        "time_gap_hours": 2.386111111111111
+      },
+      {
+        "a_id": "2beb843ef705bc92",
+        "b_id": "cc8b3607852ce09d",
+        "cosine": 0.9184106588363647,
+        "time_gap_hours": 0.5566666666666666
+      },
+      {
+        "a_id": "2beb843ef705bc92",
+        "b_id": "e8dfe408cf0016d4",
+        "cosine": 0.839053750038147,
+        "time_gap_hours": 0.6672222222222223
+      },
+      {
+        "a_id": "66fe12a9f2069860",
+        "b_id": "92ff97489b39e78f",
+        "cosine": 0.7393332719802856,
+        "time_gap_hours": 2.368333333333333
+      },
+      {
+        "a_id": "66fe12a9f2069860",
+        "b_id": "cc8b3607852ce09d",
+        "cosine": 0.6494214534759521,
+        "time_gap_hours": 0.5388888888888889
+      },
+      {
+        "a_id": "66fe12a9f2069860",
+        "b_id": "e8dfe408cf0016d4",
+        "cosine": 0.5643923282623291,
+        "time_gap_hours": 0.685
+      },
+      {
+        "a_id": "92ff97489b39e78f",
+        "b_id": "cc8b3607852ce09d",
+        "cosine": 0.838334321975708,
+        "time_gap_hours": 1.8294444444444444
+      },
+      {
+        "a_id": "92ff97489b39e78f",
+        "b_id": "e8dfe408cf0016d4",
+        "cosine": 0.7661517262458801,
+        "time_gap_hours": 3.0533333333333332
+      },
+      {
+        "a_id": "cc8b3607852ce09d",
+        "b_id": "e8dfe408cf0016d4",
+        "cosine": 0.880326509475708,
+        "time_gap_hours": 1.2238888888888888
+      }
+    ],
+    "story_labels": {
+      "2beb843ef705bc92": "s_4dc9424a",
+      "66fe12a9f2069860": "s_7b535f01",
+      "92ff97489b39e78f": "s_4dc9424a",
+      "cc8b3607852ce09d": "s_4dc9424a",
+      "e8dfe408cf0016d4": "s_4dc9424a"
+    },
+    "headlines": [
+      {
+        "id": "2beb843ef705bc92",
+        "title": "Kim Jong-un heading to China for state visit hosted by Xi Jinping",
+        "source_id": "guardian_world",
+        "published_at": "2026-11-30T09:13:58Z"
+      },
+      {
+        "id": "66fe12a9f2069860",
+        "title": "Why is N Korea's Kim Jong Un going to China?",
+        "source_id": "bbc_world",
+        "published_at": "2026-11-30T09:12:54Z"
+      },
+      {
+        "id": "92ff97489b39e78f",
+        "title": "North Korean Leader Kim Jong Un to Visit China",
+        "source_id": "nyt_world",
+        "published_at": "2026-11-30T06:50:48Z"
+      },
+      {
+        "id": "cc8b3607852ce09d",
+        "title": "China's Xi Jinping to host North Korea's Kim Jong Un in state visit",
+        "source_id": "npr",
+        "published_at": "2026-11-30T08:40:34Z"
+      },
+      {
+        "id": "e8dfe408cf0016d4",
+        "title": "Kim Jong Un to make first state visit to China's Xi Jinping in bid to strengthen ties",
+        "source_id": "dw",
+        "published_at": "2026-11-30T09:54:00Z"
+      }
+    ]
+  },
+  {
+    "headline_ids": [
+      "3384e5b7fbc42c10",
+      "455fa45ed1fd2583",
+      "941e745e6dd81dc0",
+      "efa91ec388d261a4"
+    ],
+    "single_linkage": [
+      "3384e5b7fbc42c10",
+      "455fa45ed1fd2583",
+      "941e745e6dd81dc0",
+      "efa91ec388d261a4"
+    ],
+    "average_linkage": [
+      [
+        "3384e5b7fbc42c10"
+      ],
+      [
+        "455fa45ed1fd2583",
+        "941e745e6dd81dc0"
+      ],
+      [
+        "efa91ec388d261a4"
+      ]
+    ],
+    "candidate_pairs": [
+      {
+        "a_id": "3384e5b7fbc42c10",
+        "b_id": "455fa45ed1fd2583",
+        "cosine": 0.57273268699646,
+        "time_gap_hours": 5.669722222222222
+      },
+      {
+        "a_id": "3384e5b7fbc42c10",
+        "b_id": "941e745e6dd81dc0",
+        "cosine": 0.7028352618217468,
+        "time_gap_hours": 6.175833333333333
+      },
+      {
+        "a_id": "3384e5b7fbc42c10",
+        "b_id": "efa91ec388d261a4",
+        "cosine": 0.6463886499404907,
+        "time_gap_hours": 12.209722222222222
+      },
+      {
+        "a_id": "455fa45ed1fd2583",
+        "b_id": "941e745e6dd81dc0",
+        "cosine": 0.8745811581611633,
+        "time_gap_hours": 0.5061111111111111
+      },
+      {
+        "a_id": "455fa45ed1fd2583",
+        "b_id": "efa91ec388d261a4",
+        "cosine": 0.5348774194717407,
+        "time_gap_hours": 6.54
+      },
+      {
+        "a_id": "941e745e6dd81dc0",
+        "b_id": "efa91ec388d261a4",
+        "cosine": 0.6598784923553467,
+        "time_gap_hours": 6.033888888888889
+      }
+    ],
+    "story_labels": {
+      "3384e5b7fbc42c10": "s_a1bff371",
+      "455fa45ed1fd2583": "s_eeeeb2d8",
+      "941e745e6dd81dc0": "s_eeeeb2d8",
+      "efa91ec388d261a4": "s_4be53696"
+    },
+    "headlines": [
+      {
+        "id": "3384e5b7fbc42c10",
+        "title": "4 adults and 2 kids are missing after plane crashes off Mississippi coast",
+        "source_id": "nbc",
+        "published_at": "2026-11-25T00:57:49Z"
+      },
+      {
+        "id": "455fa45ed1fd2583",
+        "title": "Two children among six dead in plane crash",
+        "source_id": "sky_news",
+        "published_at": "2026-11-25T06:38:00Z"
+      },
+      {
+        "id": "941e745e6dd81dc0",
+        "title": "Two children among six dead after plane crash off Mississippi coast",
+        "source_id": "bbc_world",
+        "published_at": "2026-11-25T07:08:22Z"
+      },
+      {
+        "id": "efa91ec388d261a4",
+        "title": "Plane Crashes Off Mississippi Coast, Killing All 6 Passengers",
+        "source_id": "nbc",
+        "published_at": "2026-11-25T13:10:24Z"
+      }
+    ]
+  }
+]

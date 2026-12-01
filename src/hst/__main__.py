@@ -75,7 +75,13 @@ def run_cluster_command(args: argparse.Namespace) -> int:
         k=settings["blocking_k"],
         window_hours=settings["window_hours"],
     )
-    clusters = cluster_headlines(ids, candidates, settings["tau_baseline"])
+    tau_cluster = settings.get("tau_cluster")
+    clusters = cluster_headlines(
+        ids,
+        candidates,
+        float(tau_cluster if tau_cluster is not None else settings["tau_baseline"]),
+        method=getattr(args, "method", "average"),
+    )
     tracked, _state = track_clusters(
         clusters,
         args.state,
@@ -119,6 +125,154 @@ def run_publish_command(args: argparse.Namespace) -> int:
         embedding_ids=embedding_ids,
     )
     print(f"publish: {payload['n_stories']} stories")
+    return 0
+
+
+def run_replay_command(args: argparse.Namespace) -> int:
+    import json
+
+    from hst.replay import replay
+
+    result = replay(
+        args.start,
+        args.end,
+        args.method,
+        data_dir=args.data_dir,
+        output_dir=args.output,
+        settings_path=args.settings,
+        cache_path=args.cache,
+        secondary_cache_path=args.secondary_cache,
+        pairs_path=args.pairs,
+        stories_path=args.stories,
+        snapshot_path=args.snapshot,
+        splits_path=args.splits,
+        metrics_path=args.metrics,
+        model_card_path=args.model_card,
+        gbm_path=args.gbm,
+        calibrator_path=args.calibrator,
+        primary_model=args.primary_model,
+        secondary_model=args.secondary_model,
+    )
+    metrics_path = Path(args.metrics)
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    cluster_metrics = metrics.get("cluster_level")
+    if not isinstance(cluster_metrics, dict):
+        raise ValueError("Phase 5 cluster metrics must exist before recording replay results")
+    replay_methods = cluster_metrics.setdefault("replay_stability", {})
+    replay_methods[result["method"]] = {
+        key: result[key]
+        for key in (
+            "start",
+            "end",
+            "method",
+            "tau_cluster",
+            "runtime_seconds",
+            "mean_n_stories",
+            "id_persistence_mean",
+            "singleton_rate_mean",
+            "aggregate_cluster_size_distribution",
+        )
+    }
+    metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"replay: {len(result['hourly'])} hours "
+        f"with method {result['method']} in {args.output} "
+        f"({result['runtime_seconds']:.1f}s)"
+    )
+    return 0
+
+
+def run_eval_cluster_command(args: argparse.Namespace) -> int:
+    import json
+
+    import yaml
+
+    from hst.cluster import export_chaining_cases
+    from hst.config import load_settings
+    from hst.embed import encode_titles
+    from hst.eval.phase5 import evaluate_phase5
+    from hst.eval.run_eval import update_metrics_file
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import BlockingCandidate, HeadlineRecord, PairLabel, StoryLabel
+
+    stories = read_jsonl(args.stories, StoryLabel)
+    snapshot = read_jsonl(args.snapshot, HeadlineRecord)
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    split_payload = json.loads(Path(args.splits).read_text(encoding="utf-8"))
+    settings = load_settings(args.settings)
+    headline_ids = [headline["id"] for headline in snapshot]
+    titles = [headline["title_clean"] for headline in snapshot]
+    primary_matrix = encode_titles(
+        titles,
+        args.embedding_cache,
+        model_name=args.primary_model,
+    )
+    secondary_matrix = encode_titles(
+        titles,
+        args.secondary_embedding_cache,
+        model_name=args.secondary_model,
+    )
+    primary_embeddings = dict(zip(headline_ids, primary_matrix, strict=True))
+    secondary_embeddings = dict(zip(headline_ids, secondary_matrix, strict=True))
+    model_card = json.loads(Path(args.model_card).read_text(encoding="utf-8"))
+    result = evaluate_phase5(
+        read_jsonl(args.pairs, PairLabel),
+        stories,
+        snapshot,
+        candidates,
+        split_payload,
+        model_card,
+        primary_embeddings,
+        secondary_embeddings,
+        n_bootstrap=args.bootstrap,
+        seed=1337,
+    )
+    tau = float(result["tau_cluster"])
+    story_by_headline = {
+        headline_id: story["story_id"]
+        for story in stories
+        for headline_id in story["headline_ids"]
+    }
+    all_snapshot_ids = [
+        headline_id for headline_id in headline_ids
+        if headline_id in story_by_headline
+    ]
+    all_snapshot_id_set = set(all_snapshot_ids)
+    all_candidates = [
+        candidate
+        for candidate in candidates
+        if candidate["a_id"] in all_snapshot_id_set
+        and candidate["b_id"] in all_snapshot_id_set
+    ]
+    chaining_cases = export_chaining_cases(
+        all_snapshot_ids,
+        all_candidates,
+        float(settings["tau_baseline"]),
+        args.chaining,
+        story_by_headline,
+        headlines={headline["id"]: headline for headline in snapshot},
+    )
+    result["chaining_cases"] = {
+        "path": str(args.chaining),
+        "n": len(chaining_cases),
+        "method": "single_vs_average_cosine",
+        "tau_baseline": float(settings["tau_baseline"]),
+    }
+    update_metrics_file(args.metrics, "cluster_level", result)
+    settings_path = Path(args.settings)
+    settings = yaml.safe_load(settings_path.read_text(encoding="utf-8")) or {}
+    settings["tau_cluster"] = tau
+    settings_path.write_text(yaml.safe_dump(settings, sort_keys=False), encoding="utf-8")
+    card_path = Path(args.model_card)
+    model_card["tau_cluster"] = tau
+    model_card["cluster_level"] = result
+    card_path.write_text(json.dumps(model_card, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"eval cluster: tau_cluster={tau:.6f}; "
+        f"group test={result['n_group_test_headlines']} headlines; "
+        f"temporal holdout={result['n_temporal_holdout_headlines']} headlines; "
+        f"{len(chaining_cases)} chaining cases"
+    )
     return 0
 
 
@@ -663,6 +817,11 @@ def build_parser() -> argparse.ArgumentParser:
     cluster_parser.add_argument("--state", default="data/state/stories_state.json")
     cluster_parser.add_argument("--settings", default="config/settings.yaml")
     cluster_parser.add_argument("--output", default="data/state/clusters.json")
+    cluster_parser.add_argument(
+        "--method",
+        choices=("single", "average", "complete"),
+        default="average",
+    )
     cluster_parser.set_defaults(handler=run_cluster_command)
     publish_parser = subparsers.choices["publish"]
     publish_parser.add_argument("--data-dir", default="data")
@@ -670,6 +829,32 @@ def build_parser() -> argparse.ArgumentParser:
     publish_parser.add_argument("--cluster-output", default="data/state/clusters.json")
     publish_parser.add_argument("--site-dir", default="site")
     publish_parser.set_defaults(handler=run_publish_command)
+    replay_parser = subparsers.add_parser("replay")
+    replay_parser.add_argument("--start", required=True)
+    replay_parser.add_argument("--end", required=True)
+    replay_parser.add_argument("--method", required=True)
+    replay_parser.add_argument("--data-dir", default="data")
+    replay_parser.add_argument("--output", default="scratch/replay")
+    replay_parser.add_argument("--settings", default="config/settings.yaml")
+    replay_parser.add_argument("--cache", default="~/.cache/hst/embedding-cache.json")
+    replay_parser.add_argument("--secondary-cache", default="~/.cache/hst/phase4-secondary.json")
+    replay_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    replay_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    replay_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    replay_parser.add_argument("--splits", default="eval/gold/splits.json")
+    replay_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    replay_parser.add_argument("--model-card", default="models/model_card.json")
+    replay_parser.add_argument("--gbm", default="models/gbm.txt")
+    replay_parser.add_argument("--calibrator", default="models/calibrator.json")
+    replay_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    replay_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    replay_parser.set_defaults(handler=run_replay_command)
 
     labeling_parser = subparsers.add_parser("labeling")
     labeling_subparsers = labeling_parser.add_subparsers(
@@ -756,6 +941,34 @@ def build_parser() -> argparse.ArgumentParser:
     pair_parser.add_argument("--errors", default="eval/errors.csv")
     pair_parser.add_argument("--model-card", default="models/model_card.json")
     pair_parser.set_defaults(handler=run_eval_pair_command)
+    cluster_eval_parser = eval_subparsers.add_parser("cluster")
+    cluster_eval_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    cluster_eval_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    cluster_eval_parser.add_argument("--candidates", default="eval/gold/blocking_candidates.jsonl")
+    cluster_eval_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    cluster_eval_parser.add_argument("--splits", default="eval/gold/splits.json")
+    cluster_eval_parser.add_argument("--settings", default="config/settings.yaml")
+    cluster_eval_parser.add_argument("--model-card", default="models/model_card.json")
+    cluster_eval_parser.add_argument("--chaining", default="docs/figures/chaining_cases.json")
+    cluster_eval_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    cluster_eval_parser.add_argument("--bootstrap", type=int, default=1000)
+    cluster_eval_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/embedding-cache.json",
+    )
+    cluster_eval_parser.add_argument(
+        "--secondary-embedding-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    cluster_eval_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    cluster_eval_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    cluster_eval_parser.set_defaults(handler=run_eval_cluster_command)
     blocking_parser = eval_subparsers.add_parser("blocking-recall")
     blocking_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
     blocking_parser.add_argument(

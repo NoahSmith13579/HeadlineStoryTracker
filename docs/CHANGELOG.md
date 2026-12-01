@@ -53,3 +53,16 @@
 - Added fixed-split completeness and leakage checks; preserved error causes when the same pair remains the same error type.
 - Recorded assumptions and regenerated the model, calibrator, model card, metrics, and error-review CSV from the reviewed gold labels.
 - Batched entity extraction and kept TF-IDF similarities sparse; cold-start scoring of 5,000 pairs measured 4.45 seconds.
+
+## 2026-12-01 - Phase 5 implementation
+
+- Added probability-aware average, single, and complete-linkage clustering, cluster-threshold tuning, and B-cubed/story-bootstrap cluster evaluation helpers.
+- Added common Phase 5 baseline method interfaces for cosine, TF-IDF, near-exact title, HDBSCAN, and LightGBM probability clustering.
+- Added the `hst replay` command, chaining-case export support, and `hst eval cluster` CLI integration for tuning and metrics/model-card persistence.
+
+## 2026-12-01 - Phase 5 completion
+
+- Tuned and persisted `tau_cluster=0.5` from group-validation LightGBM probabilities; compared all six clustering methods on the fixed group-test and temporal-holdout splits with 1,000 story-bootstrap replicates.
+- Recorded B-cubed F1 of 0.9536 for LightGBM average linkage on group test and 0.9889 on temporal holdout; persisted full metrics and intervals in the evaluation outputs.
+- Completed 336 hourly replay iterations for each method over Nov 17–30 and persisted per-method runtime and stability summaries.
+- Refreshed five labeled chaining examples with headline titles and cached repeated pair features during LightGBM replay.
