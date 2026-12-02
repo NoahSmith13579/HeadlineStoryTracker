@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from functools import lru_cache
 from collections.abc import Callable, Sequence
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -243,7 +243,7 @@ def _minhash_signature(title: str) -> np.ndarray:
     signature = []
     for seed in range(128):
         signature.append(min(
-            int(hashlib.sha1(f"{seed}:{shingle}".encode("utf-8")).hexdigest()[:16], 16)
+            int(hashlib.sha1(f"{seed}:{shingle}".encode()).hexdigest()[:16], 16)
             for shingle in shingles
         ))
     return np.asarray(signature, dtype=np.uint64)

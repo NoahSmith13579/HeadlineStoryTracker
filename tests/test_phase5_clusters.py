@@ -51,7 +51,6 @@ def test_nonlearned_scorers_preserve_the_fixed_candidate_set():
 
 def test_near_exact_and_tfidf_methods_only_connect_candidates():
     headlines = list(_headlines().values())
-    ids = [row["id"] for row in headlines]
     candidates = [{"a_id": "a", "b_id": "b", "cosine": 0.8}]
     near_labels = NearExactClusterMethod(0.1, candidates).fit_predict(headlines)
     tfidf_labels = TfidfClusterMethod(0.1, candidates).fit_predict(headlines)

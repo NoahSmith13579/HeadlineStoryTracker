@@ -161,7 +161,7 @@ def replay(
         ])
     if method in {"lightgbm_average", "lightgbm_single"}:
         pair_labels = read_jsonl(pairs_path, PairLabel)
-        story_labels = read_jsonl(stories_path, StoryLabel)
+        read_jsonl(stories_path, StoryLabel)
         gold_headlines = read_jsonl(snapshot_path, HeadlineRecord)
         split_payload = json.loads(Path(splits_path).read_text(encoding="utf-8"))
         model_card = json.loads(Path(model_card_path).read_text(encoding="utf-8"))
@@ -176,11 +176,6 @@ def replay(
             for headline_id in (pair["a_id"], pair["b_id"])
         }
         gold_headlines_by_id = {headline["id"]: headline for headline in gold_headlines}
-        story_by_headline = {
-            headline_id: story["story_id"]
-            for story in story_labels
-            for headline_id in story["headline_ids"]
-        }
         if any(headline_id not in gold_headlines_by_id for headline_id in training_ids):
             raise ValueError("training pairs reference headlines absent from the gold snapshot")
         all_headlines = {**gold_headlines_by_id, **record_by_id}
@@ -258,7 +253,9 @@ def replay(
             for record in english
         ]
         if any(timestamp is None for timestamp in timestamps):
-            raise ValueError(f"replay window at {current.isoformat()} contains an invalid timestamp")
+            raise ValueError(
+                f"replay window at {current.isoformat()} contains an invalid timestamp"
+            )
         timestamps = [timestamp for timestamp in timestamps if timestamp is not None]
         candidates = find_candidates(
             window_embeddings,

@@ -219,7 +219,14 @@ def evaluate_cluster_partition_strata(
     }
     for index, story_id in enumerate(y_true):
         size = gold_story_sizes[story_id]
-        bucket = "singleton" if size == 1 else "2" if size == 2 else "3_5" if size <= 5 else "6_plus"
+        if size == 1:
+            bucket = "singleton"
+        elif size == 2:
+            bucket = "2"
+        elif size <= 5:
+            bucket = "3_5"
+        else:
+            bucket = "6_plus"
         size_groups[bucket].append(index)
     strata.update({f"story_size_{name}": values for name, values in size_groups.items()})
 

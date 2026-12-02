@@ -17,7 +17,9 @@ def pair_score(pair: dict) -> float:
         if key in pair:
             score = float(pair[key])
             if not math.isfinite(score):
-                raise ValueError(f"candidate pair {pair.get('a_id')}::{pair.get('b_id')} score must be finite")
+                raise ValueError(
+                    f"candidate pair {pair.get('a_id')}::{pair.get('b_id')} score must be finite"
+                )
             if key != "cosine" and not 0 <= score <= 1:
                 raise ValueError(
                     f"{key} score for {pair.get('a_id')}::{pair.get('b_id')} "
