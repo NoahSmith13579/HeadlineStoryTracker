@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-04T08:42:24Z",
+  "model_version": "cosine-baseline",
+  "baseline_n_clusters": 705,
+  "learned_n_clusters": 648,
+  "fallback": false,
+  "ari": 0.6547421324290292,
+  "n_differing_stories": 441
+}
