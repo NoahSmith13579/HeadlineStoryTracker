@@ -51,6 +51,7 @@ def update_clustering_health(
     *,
     model_version: str = "cosine-baseline",
     fallback: bool = False,
+    drift_signals: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     state_dir = Path(data_dir) / "state"
     health_path = state_dir / "health.json"
@@ -67,6 +68,8 @@ def update_clustering_health(
     }
     payload["model_version"] = model_version
     payload["fallback"] = fallback
+    if drift_signals is not None:
+        payload["drift_signals"] = drift_signals
     payload = HealthFile.model_validate(payload).model_dump(mode="json")
     write_json(health_path, payload)
 

@@ -2,8 +2,8 @@ name: Weekly evaluation
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "0 12 * * 0"
+  schedule:
+    - cron: "0 12 * * 0"
 
 permissions:
   contents: read
@@ -14,4 +14,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python -m hst eval
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Rebuild and evaluate candidate
+        run: |
+          python -m hst eval pair
+          python -m hst eval learning-curve
+          python -m hst eval drift
+        continue-on-error: false
+      - name: Upload candidate model
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-candidate-${{ github.run_id }}
+          path: |
+            models/
+            eval/gold/metrics.json
+          if-no-files-found: error
+      - name: Summarize and open review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          metrics = json.loads(Path("eval/gold/metrics.json").read_text())
+          learning = metrics.get("learning_curve") or {}
+          drift = metrics.get("drift") or {}
+          print(f"Learning curve: {learning}")
+          print(f"Drift: {drift}")
+          PY
+          gh issue create \
+            --title "Weekly model candidate review - ${{ github.run_id }}" \
+            --body "The weekly candidate was evaluated without changing active_model. Download artifact weekly-candidate-${{ github.run_id }} and review learning-curve and drift blocks in eval/gold/metrics.json before promotion."

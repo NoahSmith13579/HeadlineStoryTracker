@@ -476,6 +476,137 @@ def run_labeling_agreement_sample_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_labeling_active_command(args: argparse.Namespace) -> int:
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.labeling.select import select_active_pairs
+    from hst.schemas import BlockingCandidate, StoryLabel
+
+    candidates = read_jsonl(args.candidates, BlockingCandidate)
+    scores = [candidate["cosine"] for candidate in candidates]
+    story_by_headline = {}
+    if Path(args.stories).exists():
+        for story in read_jsonl(args.stories, StoryLabel):
+            for headline_id in story["headline_ids"]:
+                story_by_headline[headline_id] = story["story_id"]
+    selected = select_active_pairs(
+        candidates,
+        scores,
+        story_by_headline=story_by_headline,
+        uncertainty_count=args.uncertainty,
+        random_count=args.random,
+        max_per_story=args.max_per_story,
+        seed=args.seed,
+    )
+    write_jsonl(args.output, selected)
+    print(
+        f"labeling active: wrote {len(selected)} pairs "
+        f"({sum(row['sampling'] == 'uncertain' for row in selected)} uncertain)"
+    )
+    return 0
+
+
+def run_labeling_weak_command(args: argparse.Namespace) -> int:
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.labeling.weak import weak_positive_pairs
+    from hst.schemas import HeadlineRecord, PairLabel
+
+    headlines = read_jsonl(args.snapshot, HeadlineRecord)
+    weak_pairs = weak_positive_pairs(headlines)
+    write_jsonl(args.output, weak_pairs, PairLabel)
+    print(f"labeling weak: wrote {len(weak_pairs)} weak positive pairs")
+    return 0
+
+
+def run_eval_learning_curve_command(args: argparse.Namespace) -> int:
+    import numpy as np
+
+    from hst.eval.learning_curve import learning_curve_experiment
+    from hst.eval.run_eval import update_metrics_file
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import BlockingCandidate, PairLabel, StoryLabel, make_pair_id
+
+    pairs = read_jsonl(args.pairs, PairLabel)
+    candidates = {}
+    for row in read_jsonl(args.candidates, BlockingCandidate):
+        candidates[make_pair_id(row["a_id"], row["b_id"])] = row
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {
+        headline_id: story["story_id"]
+        for story in stories
+        for headline_id in story["headline_ids"]
+    }
+    eligible = [
+        pair for pair in pairs
+        if pair["pair_id"] in candidates
+        and pair["a_id"] in story_by_headline
+        and pair["b_id"] in story_by_headline
+    ]
+    if len(eligible) < 4:
+        raise ValueError("learning curve requires at least four candidate gold pairs")
+    features = np.asarray([
+        [float(candidates[pair["pair_id"]]["cosine"])]
+        for pair in eligible
+    ], dtype=np.float64)
+    labels = [pair["label"] for pair in eligible]
+    result = learning_curve_experiment(
+        features,
+        labels,
+        eligible,
+        story_by_headline,
+        fractions=(0.10, 0.25, 0.50, 1.00),
+        repeats=args.repeats,
+        seed=args.seed,
+    )
+    result["n_pairs"] = len(eligible)
+    result["n_stories"] = len(set(story_by_headline.values()))
+    result["model_version"] = "weekly-candidate"
+    update_metrics_file(args.metrics, "learning_curve", result)
+    print(
+        f"eval learning-curve: {len(eligible)} pairs, "
+        f"{result['n_stories']} stories, {args.repeats} repeats"
+    )
+    return 0
+
+
+def run_eval_drift_command(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    from hst.eval.drift import unsupervised_drift_signals
+    from hst.eval.run_eval import update_metrics_file
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import HeadlineRecord
+
+    headlines = read_jsonl(args.snapshot, HeadlineRecord)
+    training_vocabulary = None
+    if getattr(args, "training_vocabulary", None):
+        training_vocabulary = set(
+            Path(args.training_vocabulary).read_text(encoding="utf-8").split()
+        )
+    rows = []
+    for headline in headlines:
+        row = dict(headline)
+        singleton_path = getattr(args, "singleton", None)
+        if singleton_path:
+            singleton_ids = {
+                item
+                for item in json.loads(Path(args.singleton).read_text(encoding="utf-8"))
+            }
+            row["singleton"] = headline["id"] in singleton_ids
+        rows.append(row)
+    weeks = unsupervised_drift_signals(rows, training_vocabulary=training_vocabulary)
+    result = {
+        "model_version": "drift-v1",
+        "n": len(headlines),
+        "n_weeks": len(weeks),
+        "weeks": weeks,
+        "ci_95": [0.0, 1.0],
+    }
+    update_metrics_file(args.metrics, "drift", result)
+    print(f"eval drift: wrote {len(weeks)} weekly drift observations")
+    return 0
+
+
 def run_eval_agreement_command(args: argparse.Namespace) -> int:
     from hst.eval.agreement import agreement_metrics, write_disagreements
     from hst.eval.run_eval import update_metrics_file
@@ -1672,6 +1803,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="agreement relabel JSONL whose pair IDs must not be sampled again",
     )
     agreement_sample_parser.set_defaults(handler=run_labeling_agreement_sample_command)
+    active_parser = labeling_subparsers.add_parser("active")
+    active_parser.add_argument("--candidates", default="eval/gold/blocking_candidates.jsonl")
+    active_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    active_parser.add_argument("--output", default="eval/gold/active_pairs.jsonl")
+    active_parser.add_argument("--uncertainty", type=int, default=50)
+    active_parser.add_argument("--random", type=int, default=20)
+    active_parser.add_argument("--max-per-story", type=int, default=3)
+    active_parser.add_argument("--seed", type=int, default=1337)
+    active_parser.set_defaults(handler=run_labeling_active_command)
+    weak_parser = labeling_subparsers.add_parser("weak")
+    weak_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    weak_parser.add_argument("--output", default="eval/gold/weak_pairs.jsonl")
+    weak_parser.set_defaults(handler=run_labeling_weak_command)
 
     eval_parser = subparsers.add_parser("eval")
     eval_subparsers = eval_parser.add_subparsers(dest="eval_command", required=True)
@@ -1823,6 +1967,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     splits_parser.add_argument("--output", default="eval/gold/splits.json")
     splits_parser.set_defaults(handler=run_eval_splits_command)
+    learning_curve_parser = eval_subparsers.add_parser("learning-curve")
+    learning_curve_parser.add_argument("--pairs", default="eval/gold/pairs.jsonl")
+    learning_curve_parser.add_argument(
+        "--candidates",
+        default="eval/gold/blocking_candidates.jsonl",
+    )
+    learning_curve_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    learning_curve_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    learning_curve_parser.add_argument("--repeats", type=int, default=5)
+    learning_curve_parser.add_argument("--seed", type=int, default=1337)
+    learning_curve_parser.set_defaults(handler=run_eval_learning_curve_command)
+    drift_parser = eval_subparsers.add_parser("drift")
+    drift_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    drift_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    drift_parser.add_argument("--training-vocabulary")
+    drift_parser.add_argument("--singleton")
+    drift_parser.set_defaults(handler=run_eval_drift_command)
     return parser
 
 

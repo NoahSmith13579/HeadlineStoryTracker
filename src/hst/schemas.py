@@ -179,6 +179,7 @@ class HealthFile(StrictModel):
     clustering: dict
     model_version: str = "cosine-baseline"
     fallback: bool = False
+    drift_signals: dict | None = None
 
 
 class MetricsFile(StrictModel):

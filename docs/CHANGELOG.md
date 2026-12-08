@@ -85,3 +85,9 @@
 - Added production GBM scoring, probability/embedding guards, baseline fallback, shadow partition logging, and model-version propagation to published stories and health JSON.
 - Added reversible `active_model` promotion support in the pipeline and site fallback reporting.
 - Added a fixed golden-cluster verification script and explicit shadow and probability guard tests.
+
+## 2026-12-08 - Phase 8 implementation
+
+- Added weekly candidate retraining/evaluation workflow with artifact upload and manual owner review issue creation.
+- Added uncertainty/random pair selection, weak-positive pair generation, learning-curve experiments, and per-week drift reporting.
+- Added Phase 8 CLI subcommands for active selection, weak labels, learning curves, and drift.
