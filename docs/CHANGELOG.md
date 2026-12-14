@@ -91,3 +91,14 @@
 - Added weekly candidate retraining/evaluation workflow with artifact upload and manual owner review issue creation.
 - Added uncertainty/random pair selection, weak-positive pair generation, learning-curve experiments, and per-week drift reporting.
 - Added Phase 8 CLI subcommands for active selection, weak labels, learning curves, and drift.
+
+## 2026-12-14 - Phase 8 reliability follow-up
+
+- Recorded the weak-label audit: 1/47 usable pairs were positive; URL-slug matches were 0/46 and three `dup_of` pairs pointed outside the snapshot.
+- Disabled URL-slug weak positives and filtered `dup_of` pairs to endpoints present in the supplied snapshot; weak labels remain excluded from training.
+- Fixed active-selection story caps for cross-story pairs and require supplied model probabilities instead of treating cosine as probability.
+- Reworked learning-curve sampling so training and test pairs are disjoint by endpoint story, and removed placeholder overall drift intervals.
+- Persisted compact weekly drift summaries rather than full embedding centroids; supervised comparisons remain explicitly uncomputed without multiweek labels and model scores.
+- Added a per-pair split audit; the active annotations do not overwrite gold labels or alter fixed partitions.
+- Added current-window candidate scoring and a versioned active-label archive; random audits are sampled independently of uncertainty selection and retain sampling provenance.
+- Refit the full pair feature extractor for each learning-curve subset and added frozen, rolling, and expanding temporal evaluations over week-specific audit bundles.

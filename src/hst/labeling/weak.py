@@ -22,43 +22,36 @@ def weak_positive_pairs(
     *,
     labeled_at: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Return high-precision weak positives for training, never test evaluation."""
+    """Return exact-title and in-snapshot syndication positives for training only."""
     timestamp = labeled_at or datetime.now(UTC)
     if timestamp.tzinfo is None:
         raise ValueError("labeled_at must include a timezone")
     timestamp_text = timestamp.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
+    ids = [str(headline["id"]) for headline in headlines]
+    if len(ids) != len(set(ids)):
+        raise ValueError("headline IDs must be unique")
+    known_ids = set(ids)
     by_title: dict[str, list[dict[str, Any]]] = {}
-    by_slug: dict[str, list[dict[str, Any]]] = {}
-    syndication_ids: set[str] = set()
     for headline in headlines:
         title = normalize_weak_title(
             str(headline.get("title_clean") or headline.get("title_raw") or "")
         )
         if title:
             by_title.setdefault(title, []).append(headline)
-        url = str(headline.get("url_canonical") or headline.get("url") or "")
-        slug = re.sub(
-            r"[^a-z0-9]+",
-            "-",
-            url.lower().split("?")[0].rstrip("/").split("/")[-1],
-        ).strip("-")
-        if slug:
-            by_slug.setdefault(slug, []).append(headline)
-        if headline.get("dup_of") is not None:
-            syndication_ids.add(str(headline["id"]))
 
     candidates: set[tuple[str, str]] = set()
-    for groups in (by_title, by_slug):
-        for members in groups.values():
-            ids = sorted({str(member["id"]) for member in members})
-            for index, a_id in enumerate(ids):
-                for b_id in ids[index + 1:]:
-                    candidates.add((a_id, b_id))
+    for members in by_title.values():
+        for index, first in enumerate(members):
+            for second in members[index + 1:]:
+                first_source = str(first.get("source_id") or "")
+                second_source = str(second.get("source_id") or "")
+                if first_source and second_source and first_source != second_source:
+                    candidates.add(tuple(sorted((str(first["id"]), str(second["id"])))))
     for headline in headlines:
         headline_id = str(headline["id"])
         dup_of = headline.get("dup_of")
-        if dup_of is not None:
+        if dup_of is not None and str(dup_of) in known_ids:
             candidates.add(tuple(sorted((headline_id, str(dup_of)))))
 
     rows = []

@@ -22,6 +22,7 @@ METRIC_KEYS = (
     "ablations",
     "learning_curve",
     "drift",
+    "weak_label_audit",
     "live_audit",
 )
 
@@ -69,6 +70,40 @@ def blocking_recall_metrics(
         "n": total_pairs,
         "n_stories": len(per_story),
         "model_version": "cosine-blocking-v1",
+    }
+
+
+def weak_label_audit_metrics(
+    audited_pairs: list[dict[str, Any]],
+    *,
+    rule_breakdown: dict[str, dict[str, int]],
+    model_version: str,
+) -> dict[str, Any]:
+    """Summarize manually audited weak positives with a Wilson 95% interval."""
+    labeled = [
+        row
+        for row in audited_pairs
+        if not row.get("ambiguous") and row.get("label") in (0, 1)
+    ]
+    n = len(labeled)
+    if not n:
+        raise ValueError("weak-label audit requires at least one usable binary label")
+    positives = sum(int(row["label"]) for row in labeled)
+    value = positives / n
+    z = 1.959963984540054
+    denominator = 1 + z**2 / n
+    center = (value + z**2 / (2 * n)) / denominator
+    margin = z * ((value * (1 - value) / n + z**2 / (4 * n**2)) ** 0.5) / denominator
+    return {
+        "value": value,
+        "ci_95": [max(0.0, center - margin), min(1.0, center + margin)],
+        "n": n,
+        "n_audited": len(audited_pairs),
+        "n_ambiguous_or_unlabeled": len(audited_pairs) - n,
+        "n_positive": positives,
+        "rule_breakdown": rule_breakdown,
+        "interval_method": "Wilson score",
+        "model_version": model_version,
     }
 
 

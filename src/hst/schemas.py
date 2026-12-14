@@ -57,6 +57,7 @@ class PairLabel(StrictModel):
     label_source: Literal["human_story", "human_pair", "weak", "active"]
     round: int
     labeled_at: str
+    sampling: Literal["random", "uncertain"] | None = None
 
     @field_validator("b_id")
     @classmethod
@@ -95,6 +96,7 @@ class AgreementRelabel(StrictModel):
     b_id: str
     label: Literal[0, 1] | None = None
     ambiguous: bool = False
+    sampling: Literal["random", "uncertain"] | None = None
 
     @field_validator("b_id")
     @classmethod
@@ -192,4 +194,5 @@ class MetricsFile(StrictModel):
     ablations: dict | None = None
     learning_curve: dict | None = None
     drift: dict | None = None
+    weak_label_audit: dict | None = None
     live_audit: dict | None = None

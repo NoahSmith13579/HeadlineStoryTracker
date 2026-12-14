@@ -14,29 +14,64 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: main/requirements.txt
+      - name: Restore embedding caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/hst
+          key: hst-weekly-embeddings-v1
       - name: Install dependencies and the project
+        working-directory: main
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -e .
       - name: Rebuild and evaluate candidate
+        working-directory: main
         run: |
           python -m hst eval pair
           python -m hst eval learning-curve
           python -m hst eval drift
+          python -m hst labeling score-candidates \
+            --data-dir ../data/data \
+            --bundle-id "${{ github.run_id }}-${{ github.run_attempt }}"
+          python -m hst labeling active \
+            --candidates scratch/weekly/blocking_candidates.jsonl \
+            --scores scratch/weekly/scores.jsonl \
+            --stories scratch/weekly/stories.jsonl \
+            --output scratch/weekly/active_pairs.jsonl \
+            --relabels-output scratch/weekly/active_relabels.jsonl \
+            --uncertainty 50 \
+            --random 20 \
+            --max-per-story 3
+          if [ -f eval/weekly/manifest.jsonl ]; then
+            python -m hst eval temporal-drift
+          else
+            echo "Supervised temporal drift is waiting for accumulated weekly labels."
+          fi
         continue-on-error: false
       - name: Upload candidate model
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-candidate-${{ github.run_id }}
+          name: weekly-candidate-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            models/
-            eval/gold/metrics.json
+            main/models/
+            main/eval/gold/metrics.json
+            main/scratch/weekly/
           if-no-files-found: error
       - name: Summarize and open review issue
+        working-directory: main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -50,5 +85,5 @@ jobs:
           print(f"Drift: {drift}")
           PY
           gh issue create \
-            --title "Weekly model candidate review - ${{ github.run_id }}" \
-            --body "The weekly candidate was evaluated without changing active_model. Download artifact weekly-candidate-${{ github.run_id }} and review learning-curve and drift blocks in eval/gold/metrics.json before promotion."
+            --title "Weekly model candidate review - ${{ github.run_id }}-${{ github.run_attempt }}" \
+            --body "The weekly candidate was evaluated without changing active_model. Download artifact weekly-candidate-${{ github.run_id }}-${{ github.run_attempt }}. It includes the fresh 72-hour candidate snapshot, calibrated scores, random/uncertain active pairs, and a blank active_relabels.jsonl template. Label that template through the agreement relabel process, then archive the reviewed labels and their week-specific data with: python -m hst labeling import-active --selected scratch/weekly/active_pairs.jsonl --relabels <completed-relabels.jsonl> --snapshot scratch/weekly/headlines.jsonl --stories scratch/weekly/stories.jsonl --score-manifest scratch/weekly/manifest.json --weekly-dir eval/weekly. Commit eval/weekly/ so the next run excludes already-labeled pairs and can compare weeks. Keep active labels out of the fixed gold test split. Review the full-feature learning curve and drift blocks in eval/gold/metrics.json before promotion."

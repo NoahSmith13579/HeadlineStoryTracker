@@ -177,12 +177,37 @@ def run_cluster_command(args: argparse.Namespace) -> int:
     )
     health_path = Path(args.data_dir) / "state" / "health.json"
     if health_path.exists():
+        neighbor_cosines: dict[str, list[float]] = {}
+        for pair in candidates:
+            cosine = float(pair["cosine"])
+            neighbor_cosines.setdefault(pair["a_id"], []).append(cosine)
+            neighbor_cosines.setdefault(pair["b_id"], []).append(cosine)
+        sizes = [len(cluster) for cluster in clusters]
+        top_neighbor_cosines = [
+            max(scores)
+            for scores in neighbor_cosines.values()
+            if scores
+        ]
         update_clustering_health(
             args.data_dir,
             clusters,
             _state["id_persistence"],
             model_version=selected_model_version,
             fallback=fallback,
+            drift_signals={
+                "mean_top_neighbor_cosine": (
+                    sum(top_neighbor_cosines) / len(top_neighbor_cosines)
+                    if top_neighbor_cosines
+                    else None
+                ),
+                "singleton_rate": (
+                    sum(size == 1 for size in sizes) / len(sizes)
+                    if sizes
+                    else None
+                ),
+                "mean_cluster_size": sum(sizes) / len(sizes) if sizes else None,
+                "n_headlines": len(ids),
+            },
         )
     if shadow:
         shadow_dir = Path(args.data_dir) / "state" / "shadow"
@@ -479,10 +504,50 @@ def run_labeling_agreement_sample_command(args: argparse.Namespace) -> int:
 def run_labeling_active_command(args: argparse.Namespace) -> int:
     from hst.labeling.io import read_jsonl, write_jsonl
     from hst.labeling.select import select_active_pairs
-    from hst.schemas import BlockingCandidate, StoryLabel
+    from hst.schemas import AgreementRelabel, BlockingCandidate, StoryLabel, make_pair_id
 
     candidates = read_jsonl(args.candidates, BlockingCandidate)
-    scores = [candidate["cosine"] for candidate in candidates]
+    score_rows = read_jsonl(args.scores)
+    scores_by_id = {}
+    for row in score_rows:
+        pair_id = row.get("pair_id") or make_pair_id(row["a_id"], row["b_id"])
+        if pair_id in scores_by_id:
+            raise ValueError(f"duplicate active-learning score for pair {pair_id}")
+        if "probability" not in row:
+            raise ValueError(f"active-learning score for {pair_id} has no probability")
+        scores_by_id[pair_id] = row["probability"]
+    candidate_ids = {
+        make_pair_id(candidate["a_id"], candidate["b_id"])
+        for candidate in candidates
+    }
+    if set(scores_by_id) != candidate_ids:
+        raise ValueError(
+            "active-learning score IDs must exactly match candidate pair IDs "
+            f"(missing={len(candidate_ids - set(scores_by_id))}, "
+            f"extra={len(set(scores_by_id) - candidate_ids)})"
+        )
+    scores = [
+        scores_by_id[make_pair_id(candidate["a_id"], candidate["b_id"])]
+        for candidate in candidates
+    ]
+    excluded_pair_ids = set()
+    exclude_path = getattr(args, "exclude", None)
+    if exclude_path and Path(exclude_path).exists():
+        source_path = Path(exclude_path)
+        for row in read_jsonl(source_path):
+            if isinstance(row.get("pair_id"), str):
+                excluded_pair_ids.add(row["pair_id"])
+            elif isinstance(row.get("pairs"), str):
+                pair_path = Path(row["pairs"])
+                if not pair_path.is_absolute():
+                    pair_path = source_path.parent / pair_path
+                excluded_pair_ids.update(
+                    pair["pair_id"] for pair in read_jsonl(pair_path)
+                )
+            else:
+                raise ValueError(
+                    f"exclude file row has neither pair_id nor manifest pairs path: {source_path}"
+                )
     story_by_headline = {}
     if Path(args.stories).exists():
         for story in read_jsonl(args.stories, StoryLabel):
@@ -491,6 +556,7 @@ def run_labeling_active_command(args: argparse.Namespace) -> int:
     selected = select_active_pairs(
         candidates,
         scores,
+        exclude_pair_ids=excluded_pair_ids,
         story_by_headline=story_by_headline,
         uncertainty_count=args.uncertainty,
         random_count=args.random,
@@ -498,9 +564,151 @@ def run_labeling_active_command(args: argparse.Namespace) -> int:
         seed=args.seed,
     )
     write_jsonl(args.output, selected)
+    relabels_output = getattr(args, "relabels_output", None)
+    if relabels_output:
+        write_jsonl(
+            relabels_output,
+            [
+                AgreementRelabel(
+                    pair_id=row["pair_id"],
+                    a_id=row["a_id"],
+                    b_id=row["b_id"],
+                    sampling=row["sampling"],
+                ).model_dump(mode="json")
+                for row in selected
+            ],
+            AgreementRelabel,
+        )
     print(
         f"labeling active: wrote {len(selected)} pairs "
-        f"({sum(row['sampling'] == 'uncertain' for row in selected)} uncertain)"
+            f"({sum(row['sampling'] == 'random' for row in selected)} uniform random, "
+            f"{sum(row['sampling'] == 'uncertain' for row in selected)} uncertain, "
+        f"{len(excluded_pair_ids)} previously labeled IDs excluded)"
+    )
+    return 0
+
+
+def run_labeling_import_active_command(args: argparse.Namespace) -> int:
+    import json
+    import re
+    from datetime import UTC, date, datetime
+    from pathlib import Path
+
+    from hst.labeling.io import read_jsonl, write_jsonl
+    from hst.schemas import (
+        AgreementRelabel,
+        HeadlineRecord,
+        PairLabel,
+        StoryLabel,
+    )
+
+    score_manifest = json.loads(Path(args.score_manifest).read_text(encoding="utf-8"))
+    week = str(score_manifest["week"])
+    bundle_id = str(score_manifest["bundle_id"])
+    week_match = re.fullmatch(r"(\d{4})-W(\d{2})", week)
+    if week_match is None:
+        raise ValueError(f"invalid ISO week in score manifest: {week}")
+    date.fromisocalendar(int(week_match.group(1)), int(week_match.group(2)), 1)
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", bundle_id) or bundle_id in {".", ".."}:
+        raise ValueError("bundle ID may contain only letters, digits, dot, underscore, and hyphen")
+    selected_rows = read_jsonl(args.selected)
+    selected_by_id = {}
+    for row in selected_rows:
+        pair_id = row["pair_id"]
+        if pair_id in selected_by_id:
+            raise ValueError(f"duplicate selected active pair: {pair_id}")
+        if row.get("sampling") not in {"random", "uncertain"}:
+            raise ValueError(f"active pair {pair_id} has invalid sampling metadata")
+        selected_by_id[pair_id] = row
+
+    snapshot = read_jsonl(args.snapshot, HeadlineRecord)
+    snapshot_by_id = {row["id"]: row for row in snapshot}
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {}
+    for story in stories:
+        for headline_id in story["headline_ids"]:
+            if headline_id in story_by_headline:
+                raise ValueError(f"headline {headline_id} appears in multiple weekly stories")
+            story_by_headline[headline_id] = story["story_id"]
+    for pair_id, selected in selected_by_id.items():
+        if (
+            selected["a_id"] not in snapshot_by_id
+            or selected["b_id"] not in snapshot_by_id
+            or selected["a_id"] not in story_by_headline
+            or selected["b_id"] not in story_by_headline
+        ):
+            raise ValueError(f"active pair {pair_id} is missing weekly snapshot/story data")
+
+    relabels = read_jsonl(args.relabels, AgreementRelabel)
+    relabel_by_id = {}
+    for relabel in relabels:
+        pair_id = relabel["pair_id"]
+        if pair_id in relabel_by_id:
+            raise ValueError(f"duplicate active relabel: {pair_id}")
+        if pair_id not in selected_by_id:
+            raise ValueError(f"relabel {pair_id} was not in the active selection")
+        selected = selected_by_id[pair_id]
+        if (relabel["a_id"], relabel["b_id"]) != (
+            selected["a_id"],
+            selected["b_id"],
+        ):
+            raise ValueError(f"active relabel endpoints changed for {pair_id}")
+        relabel_by_id[pair_id] = relabel
+
+    labeled_at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    output = []
+    ambiguous_or_unlabeled = 0
+    for pair_id, selected in selected_by_id.items():
+        relabel = relabel_by_id.get(pair_id)
+        if relabel is None or relabel["ambiguous"] or relabel["label"] is None:
+            ambiguous_or_unlabeled += 1
+            continue
+        output.append(PairLabel(
+            pair_id=pair_id,
+            a_id=selected["a_id"],
+            b_id=selected["b_id"],
+            label=relabel["label"],
+            ambiguous=False,
+            label_source="active",
+            round=args.round,
+            labeled_at=labeled_at,
+            sampling=selected["sampling"],
+        ).model_dump(mode="json"))
+    weekly_dir = Path(args.weekly_dir)
+    manifest_path = weekly_dir / "manifest.jsonl"
+    manifest_rows = read_jsonl(manifest_path) if manifest_path.exists() else []
+    if any(row.get("bundle_id") == bundle_id for row in manifest_rows):
+        raise ValueError(f"weekly bundle already exists: {bundle_id}")
+
+    relative_root = Path("runs") / bundle_id
+    bundle_dir = weekly_dir / relative_root
+    if bundle_dir.exists():
+        raise FileExistsError(f"weekly bundle directory already exists: {bundle_dir}")
+    relative_paths = {
+        "pairs": (relative_root / "labeled_pairs.jsonl").as_posix(),
+        "snapshot": (relative_root / "headlines_snapshot.jsonl").as_posix(),
+        "stories": (relative_root / "stories.jsonl").as_posix(),
+    }
+    write_jsonl(bundle_dir / "labeled_pairs.jsonl", output, PairLabel)
+    write_jsonl(bundle_dir / "headlines_snapshot.jsonl", snapshot, HeadlineRecord)
+    write_jsonl(bundle_dir / "stories.jsonl", stories, StoryLabel)
+    manifest_rows.append({
+        "bundle_id": bundle_id,
+        "week": week,
+        "generated_at": score_manifest.get("generated_at"),
+        "model_version": score_manifest.get("model_version"),
+        "model_hash": score_manifest.get("model_hash"),
+        "training_data_hash": score_manifest.get("training_data_hash"),
+        **relative_paths,
+        "n_selected": len(selected_rows),
+        "n_labeled": len(output),
+        "n_random": sum(row["sampling"] == "random" for row in output),
+        "n_uncertain": sum(row["sampling"] == "uncertain" for row in output),
+    })
+    write_jsonl(manifest_path, manifest_rows)
+    print(
+        f"labeling import-active: archived bundle {bundle_id} with {len(output)} labels; "
+        f"skipped {ambiguous_or_unlabeled} ambiguous or unlabeled selections"
     )
     return 0
 
@@ -517,18 +725,204 @@ def run_labeling_weak_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def run_eval_learning_curve_command(args: argparse.Namespace) -> int:
-    import numpy as np
+def run_labeling_score_candidates_command(args: argparse.Namespace) -> int:
+    import hashlib
+    import json
+    from datetime import UTC, datetime
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
 
+    from hst.config import load_settings
+    from hst.embed import encode_titles
+    from hst.inference import load_gbm_candidate_scorer
+    from hst.labeling.io import write_jsonl
+    from hst.labeling.score import build_weekly_candidates
+    from hst.publish import read_headlines
+    from hst.schemas import (
+        BlockingCandidate,
+        HeadlineRecord,
+        StoryLabel,
+        make_pair_id,
+    )
+    from hst.window import headlines_in_window
+
+    settings = load_settings(args.settings)
+    latest_by_id = {
+        str(row["id"]): row
+        for row in read_headlines(args.data_dir)
+        if row.get("lang") == "en"
+    }
+    snapshot = sorted(
+        headlines_in_window(list(latest_by_id.values()), settings["window_hours"]),
+        key=lambda row: str(row["id"]),
+    )
+    if not snapshot:
+        raise ValueError("the stored headline history contains no current English headlines")
+    ids = [str(row["id"]) for row in snapshot]
+    titles = [str(row["title_clean"]) for row in snapshot]
+    primary_matrix = encode_titles(
+        titles,
+        args.primary_cache,
+        model_name=args.primary_model,
+    )
+    secondary_matrix = encode_titles(
+        titles,
+        args.secondary_cache,
+        model_name=args.secondary_model,
+    )
+    if len(primary_matrix) != len(ids) or len(secondary_matrix) != len(ids):
+        raise ValueError("embedding counts must match the weekly headline snapshot")
+    primary_by_id = dict(zip(ids, primary_matrix, strict=True))
+    secondary_by_id = dict(zip(ids, secondary_matrix, strict=True))
+    tau = settings.get("tau_cluster")
+    if tau is None:
+        tau = settings["tau_baseline"]
+    candidates, stories = build_weekly_candidates(
+        snapshot,
+        primary_matrix,
+        k=int(settings["blocking_k"]),
+        window_hours=int(settings["window_hours"]),
+        tau=float(tau),
+        method=settings.get("cluster_method", "average"),
+    )
+    story_state = (
+        Path(args.story_state)
+        if getattr(args, "story_state", None)
+        else Path(args.data_dir) / "state" / "stories_state.json"
+    )
+    if story_state.exists():
+        from hst.tracking import track_clusters
+
+        with TemporaryDirectory(prefix="hst-weekly-story-state-") as temp_dir:
+            isolated_state = Path(temp_dir) / "stories_state.json"
+            isolated_state.write_bytes(story_state.read_bytes())
+            tracked_stories, _ = track_clusters(
+                [story["headline_ids"] for story in stories],
+                isolated_state,
+                first_seen_by_id={
+                    str(row["id"]): str(row.get("first_seen_at") or "")
+                    for row in snapshot
+                },
+            )
+        stories = [
+            {
+                "story_id": story["story_id"],
+                "headline_ids": sorted(story["members"]),
+                "ambiguous": False,
+                "roundup": False,
+                "reviewed": False,
+            }
+            for story in tracked_stories
+        ]
+
+    model_card_path = Path(args.model_card)
+    card = json.loads(model_card_path.read_text(encoding="utf-8"))
+    from hst.features import FEATURE_NAMES
+
+    if card.get("feature_list") != FEATURE_NAMES:
+        raise ValueError("model card feature list does not match the candidate scorer")
+    artifact_hash = hashlib.sha256()
+    for artifact in (args.gbm, args.calibrator, args.model_card):
+        artifact_hash.update(Path(artifact).read_bytes())
+    model_hash = artifact_hash.hexdigest()
+    score_candidates = load_gbm_candidate_scorer(
+        ids,
+        snapshot,
+        primary_by_id,
+        gbm_path=args.gbm,
+        calibrator_path=args.calibrator,
+        snapshot_path=args.gold_snapshot,
+        pairs_path=args.gold_pairs,
+        splits_path=args.splits,
+        stories_path=args.gold_stories,
+        secondary_embeddings=secondary_by_id,
+        primary_model=args.primary_model,
+        secondary_model=args.secondary_model,
+        primary_cache=args.primary_cache,
+        secondary_cache=args.secondary_cache,
+    )
+    probabilities = score_candidates(candidates)
+    if len(probabilities) != len(candidates):
+        raise ValueError(
+            "candidate scorer did not return one probability for every blocking pair"
+        )
+    now = datetime.now(UTC)
+    generated_at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
+    iso_year, iso_week_number, _ = now.isocalendar()
+    bundle_id = getattr(args, "bundle_id", None) or (
+        "manual-" + now.strftime("%Y%m%dT%H%M%SZ")
+    )
+    score_rows = [
+        {
+            "pair_id": make_pair_id(candidate["a_id"], candidate["b_id"]),
+            "a_id": candidate["a_id"],
+            "b_id": candidate["b_id"],
+            "probability": float(probability),
+            "model_version": str(card.get("model_version", "unknown")),
+            "model_hash": model_hash,
+            "scored_at": generated_at,
+        }
+        for candidate, probability in zip(candidates, probabilities, strict=True)
+    ]
+    output_paths = (
+        Path(args.snapshot_output),
+        Path(args.candidates_output),
+        Path(args.scores_output),
+        Path(args.stories_output),
+        Path(args.manifest),
+    )
+    write_jsonl(output_paths[0], snapshot, HeadlineRecord)
+    write_jsonl(output_paths[1], candidates, BlockingCandidate)
+    write_jsonl(output_paths[2], score_rows)
+    write_jsonl(output_paths[3], stories, StoryLabel)
+    output_paths[4].parent.mkdir(parents=True, exist_ok=True)
+    output_paths[4].write_text(
+        json.dumps({
+            "bundle_id": bundle_id,
+            "week": f"{iso_year}-W{iso_week_number:02d}",
+            "generated_at": generated_at,
+            "window_hours": int(settings["window_hours"]),
+            "n_headlines": len(snapshot),
+            "n_candidates": len(candidates),
+            "model_version": card.get("model_version", "unknown"),
+            "model_hash": model_hash,
+            "training_data_hash": card.get("training_data_hash"),
+            "feature_list": FEATURE_NAMES,
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"labeling score-candidates: {len(snapshot)} headlines, "
+        f"{len(candidates)} candidates scored with {card.get('model_version', 'unknown')}"
+    )
+    return 0
+
+
+def run_eval_learning_curve_command(args: argparse.Namespace) -> int:
+    from hst.embed import encode_titles
     from hst.eval.learning_curve import learning_curve_experiment
     from hst.eval.run_eval import update_metrics_file
+    from hst.features import FEATURE_NAMES, PairFeatureExtractor
     from hst.labeling.io import read_jsonl
-    from hst.schemas import BlockingCandidate, PairLabel, StoryLabel, make_pair_id
+    from hst.schemas import (
+        BlockingCandidate,
+        HeadlineRecord,
+        PairLabel,
+        StoryLabel,
+        make_pair_id,
+    )
 
     pairs = read_jsonl(args.pairs, PairLabel)
     candidates = {}
     for row in read_jsonl(args.candidates, BlockingCandidate):
-        candidates[make_pair_id(row["a_id"], row["b_id"])] = row
+        pair_id = make_pair_id(row["a_id"], row["b_id"])
+        if pair_id in candidates:
+            raise ValueError(f"duplicate blocking candidate pair {pair_id}")
+        candidates[pair_id] = row
+    headlines = {
+        row["id"]: row
+        for row in read_jsonl(args.snapshot, HeadlineRecord)
+    }
     stories = read_jsonl(args.stories, StoryLabel)
     story_by_headline = {
         headline_id: story["story_id"]
@@ -538,28 +932,72 @@ def run_eval_learning_curve_command(args: argparse.Namespace) -> int:
     eligible = [
         pair for pair in pairs
         if pair["pair_id"] in candidates
+        and not pair["ambiguous"]
         and pair["a_id"] in story_by_headline
         and pair["b_id"] in story_by_headline
+        and pair["a_id"] in headlines
+        and pair["b_id"] in headlines
     ]
     if len(eligible) < 4:
         raise ValueError("learning curve requires at least four candidate gold pairs")
-    features = np.asarray([
-        [float(candidates[pair["pair_id"]]["cosine"])]
-        for pair in eligible
-    ], dtype=np.float64)
     labels = [pair["label"] for pair in eligible]
+    headline_ids = sorted(headlines)
+    primary_matrix = encode_titles(
+        [headlines[headline_id]["title_clean"] for headline_id in headline_ids],
+        args.embedding_cache,
+        model_name=args.primary_model,
+    )
+    secondary_matrix = encode_titles(
+        [headlines[headline_id]["title_clean"] for headline_id in headline_ids],
+        args.secondary_embedding_cache,
+        model_name=args.secondary_model,
+    )
+    primary_embeddings = dict(zip(headline_ids, primary_matrix, strict=True))
+    secondary_embeddings = dict(zip(headline_ids, secondary_matrix, strict=True))
+
+    def feature_factory(train_indices):
+        train_pairs = [eligible[index] for index in train_indices]
+        train_headline_ids = {
+            headline_id
+            for pair in train_pairs
+            for headline_id in (pair["a_id"], pair["b_id"])
+        }
+        extractor = PairFeatureExtractor(
+            train_headline_ids,
+            headlines,
+            train_pairs,
+        )
+        return extractor.matrix(
+            eligible,
+            minilm_embeddings=primary_embeddings,
+            secondary_embeddings=secondary_embeddings,
+        )
+
     result = learning_curve_experiment(
-        features,
+        None,
         labels,
         eligible,
         story_by_headline,
+        feature_factory=feature_factory,
+        classifier="lightgbm",
         fractions=(0.10, 0.25, 0.50, 1.00),
         repeats=args.repeats,
         seed=args.seed,
     )
     result["n_pairs"] = len(eligible)
-    result["n_stories"] = len(set(story_by_headline.values()))
-    result["model_version"] = "weekly-candidate"
+    result["n_stories"] = len({
+        story_by_headline[headline_id]
+        for pair in eligible
+        for headline_id in (pair["a_id"], pair["b_id"])
+    })
+    result["feature_set"] = FEATURE_NAMES
+    result["classifier"] = "lightgbm_fixed_parameters"
+    result["status"] = "full_feature_set"
+    result["interpretation"] = (
+        "The pair feature extractor is refit on each training subset; test stories are "
+        "disjoint and cross-partition pairs are excluded."
+    )
+    result["model_version"] = "phase8-full-feature-curve-v1"
     update_metrics_file(args.metrics, "learning_curve", result)
     print(
         f"eval learning-curve: {len(eligible)} pairs, "
@@ -572,38 +1010,241 @@ def run_eval_drift_command(args: argparse.Namespace) -> int:
     import json
     from pathlib import Path
 
-    from hst.eval.drift import unsupervised_drift_signals
+    from hst.embed import encode_titles
+    from hst.eval.drift import enrich_drift_headlines, unsupervised_drift_signals
     from hst.eval.run_eval import update_metrics_file
     from hst.labeling.io import read_jsonl
-    from hst.schemas import HeadlineRecord
+    from hst.schemas import HeadlineRecord, StoryLabel
 
     headlines = read_jsonl(args.snapshot, HeadlineRecord)
+    stories = read_jsonl(args.stories, StoryLabel)
+    story_by_headline = {
+        headline_id: story["story_id"]
+        for story in stories
+        for headline_id in story["headline_ids"]
+    }
+    embeddings = encode_titles(
+        [headline["title_clean"] for headline in headlines],
+        args.embedding_cache,
+        model_name=args.model,
+    )
+    enriched = enrich_drift_headlines(headlines, embeddings, story_by_headline)
     training_vocabulary = None
     if getattr(args, "training_vocabulary", None):
         training_vocabulary = set(
             Path(args.training_vocabulary).read_text(encoding="utf-8").split()
         )
-    rows = []
-    for headline in headlines:
-        row = dict(headline)
-        singleton_path = getattr(args, "singleton", None)
+    elif Path(args.splits).exists():
+        split_payload = json.loads(Path(args.splits).read_text(encoding="utf-8"))
+        train_story_ids = set(split_payload["group"]["train_story_ids"])
+        training_ids = {
+            headline_id
+            for headline_id, story_id in story_by_headline.items()
+            if story_id in train_story_ids
+        }
+        training_vocabulary = {
+            token.casefold()
+            for headline in headlines
+            if headline["id"] in training_ids
+            for token in headline["title_clean"].split()
+        }
+    singleton_path = getattr(args, "singleton", None)
+    singleton_ids = set()
+    if singleton_path:
+        singleton_ids = set(json.loads(Path(singleton_path).read_text(encoding="utf-8")))
+    for row in enriched:
         if singleton_path:
-            singleton_ids = {
-                item
-                for item in json.loads(Path(args.singleton).read_text(encoding="utf-8"))
-            }
-            row["singleton"] = headline["id"] in singleton_ids
-        rows.append(row)
-    weeks = unsupervised_drift_signals(rows, training_vocabulary=training_vocabulary)
+            row["singleton"] = row["id"] in singleton_ids
+    weeks = unsupervised_drift_signals(enriched, training_vocabulary=training_vocabulary)
+    for week in weeks.values():
+        week["centroid_available"] = week.pop("centroid") is not None
     result = {
         "model_version": "drift-v1",
         "n": len(headlines),
         "n_weeks": len(weeks),
         "weeks": weeks,
-        "ci_95": [0.0, 1.0],
+        "signal_availability": {
+            field: sum(week[field] is not None for week in weeks.values())
+            for field in (
+                "mean_top_neighbor_cosine",
+                "singleton_rate",
+                "mean_cluster_size",
+                "centroid_available",
+                "centroid_cosine_to_previous_week",
+                "out_of_vocabulary_rate",
+            )
+        },
+        "supervised_comparison": {
+            "status": "not_computed",
+            "reason": (
+                "requires labeled pairs spanning multiple gold weeks and explicit "
+                "frozen, rolling-window, and expanding-window model scores"
+            ),
+        },
     }
     update_metrics_file(args.metrics, "drift", result)
     print(f"eval drift: wrote {len(weeks)} weekly drift observations")
+    return 0
+
+
+def run_eval_temporal_drift_command(args: argparse.Namespace) -> int:
+    import json
+    import re
+    from datetime import date
+    from pathlib import Path
+
+    from hst.embed import encode_titles
+    from hst.eval.run_eval import update_metrics_file
+    from hst.eval.temporal import temporal_drift_experiment
+    from hst.features import FEATURE_NAMES, PairFeatureExtractor
+    from hst.labeling.io import read_jsonl
+    from hst.schemas import HeadlineRecord, PairLabel, StoryLabel
+
+    manifest_path = Path(args.manifest)
+    manifest_rows = read_jsonl(manifest_path)
+    bundle_ids: set[str] = set()
+    pairs: list[dict[str, Any]] = []
+    headlines: dict[str, dict[str, Any]] = {}
+    week_by_pair: dict[str, str] = {}
+    story_pairs_by_id: dict[str, tuple[str, str]] = {}
+
+    def resolve_manifest_path(value: str) -> Path:
+        path = Path(value)
+        return path if path.is_absolute() else manifest_path.parent / path
+
+    for bundle in manifest_rows:
+        bundle_id = str(bundle["bundle_id"])
+        if bundle_id in bundle_ids:
+            raise ValueError(f"duplicate weekly bundle ID in manifest: {bundle_id}")
+        bundle_ids.add(bundle_id)
+        week = str(bundle["week"])
+        match = re.fullmatch(r"(\d{4})-W(\d{2})", week)
+        if match is None:
+            raise ValueError(f"invalid ISO week in temporal manifest: {week}")
+        date.fromisocalendar(int(match.group(1)), int(match.group(2)), 1)
+
+        weekly_pairs = read_jsonl(resolve_manifest_path(bundle["pairs"]), PairLabel)
+        weekly_headlines = read_jsonl(
+            resolve_manifest_path(bundle["snapshot"]),
+            HeadlineRecord,
+        )
+        snapshot_ids = {row["id"] for row in weekly_headlines}
+        weekly_stories = read_jsonl(
+            resolve_manifest_path(bundle["stories"]),
+            StoryLabel,
+        )
+        for headline in weekly_headlines:
+            headline_id = headline["id"]
+            previous = headlines.get(headline_id)
+            if previous is not None and previous != headline:
+                raise ValueError(
+                    f"weekly snapshots disagree about headline {headline_id}"
+                )
+            headlines[headline_id] = headline
+        story_by_headline = {}
+        for story in weekly_stories:
+            for headline_id in story["headline_ids"]:
+                if headline_id in story_by_headline:
+                    raise ValueError(
+                        f"headline {headline_id} appears in multiple stories for {week}"
+                    )
+                story_by_headline[headline_id] = story["story_id"]
+        for pair in weekly_pairs:
+            pair_id = pair["pair_id"]
+            if pair_id in week_by_pair:
+                raise ValueError(f"duplicate labeled pair across weekly bundles: {pair_id}")
+            missing_headlines = {
+                pair["a_id"],
+                pair["b_id"],
+            } - snapshot_ids
+            if missing_headlines:
+                raise ValueError(
+                    "weekly labels reference headlines absent from their snapshot: "
+                    f"{sorted(missing_headlines)}"
+                )
+            try:
+                story_pairs_by_id[pair_id] = (
+                    story_by_headline[pair["a_id"]],
+                    story_by_headline[pair["b_id"]],
+                )
+            except KeyError as error:
+                raise ValueError(
+                    f"weekly label endpoint lacks a story assignment: {error.args[0]}"
+                ) from error
+            week_by_pair[pair_id] = week
+            pairs.append(pair)
+
+    embedding_maps = None
+
+    def feature_factory(train_indices):
+        nonlocal embedding_maps
+        if embedding_maps is None:
+            headline_ids = sorted(headlines)
+            primary_matrix = encode_titles(
+                [headlines[headline_id]["title_clean"] for headline_id in headline_ids],
+                args.embedding_cache,
+                model_name=args.primary_model,
+            )
+            secondary_matrix = encode_titles(
+                [headlines[headline_id]["title_clean"] for headline_id in headline_ids],
+                args.secondary_embedding_cache,
+                model_name=args.secondary_model,
+            )
+            embedding_maps = (
+                dict(zip(headline_ids, primary_matrix, strict=True)),
+                dict(zip(headline_ids, secondary_matrix, strict=True)),
+            )
+        primary_embeddings, secondary_embeddings = embedding_maps
+        train_pairs = [pairs[index] for index in train_indices]
+        training_ids = {
+            headline_id
+            for pair in train_pairs
+            for headline_id in (pair["a_id"], pair["b_id"])
+        }
+        extractor = PairFeatureExtractor(training_ids, headlines, train_pairs)
+        return extractor.matrix(
+            pairs,
+            minilm_embeddings=primary_embeddings,
+            secondary_embeddings=secondary_embeddings,
+        )
+
+    result = temporal_drift_experiment(
+        pairs,
+        week_by_pair,
+        story_pairs_by_id,
+        feature_factory,
+        rolling_weeks=args.rolling_weeks,
+        n_bootstrap=args.bootstrap,
+        seed=args.seed,
+    )
+    result["n_pairs"] = len(pairs)
+    result["n_random_audit_pairs"] = sum(
+        pair["sampling"] == "random" and not pair["ambiguous"]
+        for pair in pairs
+    )
+    result["n_random_audit_weeks"] = len({
+        week_by_pair[str(pair["pair_id"])]
+        for pair in pairs
+        if pair["sampling"] == "random" and not pair["ambiguous"]
+    })
+    result["n_bundles"] = len(manifest_rows)
+    result["n_bundle_weeks"] = len({str(row["week"]) for row in manifest_rows})
+    result["feature_set"] = FEATURE_NAMES
+    result["classifier"] = "fixed_lightgbm_200_estimators"
+    result["model_version"] = "phase8-temporal-drift-v1"
+
+    metrics_path = Path(args.metrics)
+    if metrics_path.exists():
+        existing_metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    else:
+        existing_metrics = {}
+    drift_report = existing_metrics.get("drift") or {}
+    drift_report["supervised_comparison"] = result
+    update_metrics_file(args.metrics, "drift", drift_report)
+    print(
+        f"eval temporal-drift: {result['status']}; "
+        f"{result['n_random_audit_pairs']} random audit pairs across {result['n_weeks']} weeks"
+    )
     return 0
 
 
@@ -1805,13 +2446,85 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_sample_parser.set_defaults(handler=run_labeling_agreement_sample_command)
     active_parser = labeling_subparsers.add_parser("active")
     active_parser.add_argument("--candidates", default="eval/gold/blocking_candidates.jsonl")
+    active_parser.add_argument(
+        "--scores",
+        required=True,
+        help="JSONL with pair_id and calibrated model probability for every candidate",
+    )
     active_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
     active_parser.add_argument("--output", default="eval/gold/active_pairs.jsonl")
+    active_parser.add_argument(
+        "--relabels-output",
+        help="optional clean AgreementRelabel template retaining random/uncertain provenance",
+    )
+    active_parser.add_argument(
+        "--exclude",
+        default="eval/weekly/manifest.jsonl",
+        help="previously labeled pair JSONL; existing pair IDs are not selected again",
+    )
     active_parser.add_argument("--uncertainty", type=int, default=50)
     active_parser.add_argument("--random", type=int, default=20)
     active_parser.add_argument("--max-per-story", type=int, default=3)
     active_parser.add_argument("--seed", type=int, default=1337)
     active_parser.set_defaults(handler=run_labeling_active_command)
+    import_active_parser = labeling_subparsers.add_parser("import-active")
+    import_active_parser.add_argument("--selected", required=True)
+    import_active_parser.add_argument("--relabels", required=True)
+    import_active_parser.add_argument("--snapshot", required=True)
+    import_active_parser.add_argument("--stories", required=True)
+    import_active_parser.add_argument("--score-manifest", required=True)
+    import_active_parser.add_argument("--weekly-dir", default="eval/weekly")
+    import_active_parser.add_argument("--round", type=int, default=1)
+    import_active_parser.set_defaults(handler=run_labeling_import_active_command)
+    score_candidates_parser = labeling_subparsers.add_parser("score-candidates")
+    score_candidates_parser.add_argument("--data-dir", default="data")
+    score_candidates_parser.add_argument(
+        "--bundle-id",
+        help="stable weekly run ID; defaults to a timestamp for manual runs",
+    )
+    score_candidates_parser.add_argument(
+        "--story-state",
+        help="optional prior tracker state; defaults to <data-dir>/state/stories_state.json",
+    )
+    score_candidates_parser.add_argument("--settings", default="config/settings.yaml")
+    score_candidates_parser.add_argument(
+        "--snapshot-output",
+        default="scratch/weekly/headlines.jsonl",
+    )
+    score_candidates_parser.add_argument(
+        "--candidates-output",
+        default="scratch/weekly/blocking_candidates.jsonl",
+    )
+    score_candidates_parser.add_argument("--scores-output", default="scratch/weekly/scores.jsonl")
+    score_candidates_parser.add_argument("--stories-output", default="scratch/weekly/stories.jsonl")
+    score_candidates_parser.add_argument("--manifest", default="scratch/weekly/manifest.json")
+    score_candidates_parser.add_argument(
+        "--gold-snapshot",
+        default="eval/gold/headlines_snapshot.jsonl",
+    )
+    score_candidates_parser.add_argument("--gold-pairs", default="eval/gold/pairs.jsonl")
+    score_candidates_parser.add_argument("--gold-stories", default="eval/gold/stories.jsonl")
+    score_candidates_parser.add_argument("--splits", default="eval/gold/splits.json")
+    score_candidates_parser.add_argument("--gbm", default="models/gbm.txt")
+    score_candidates_parser.add_argument("--calibrator", default="models/calibrator.json")
+    score_candidates_parser.add_argument("--model-card", default="models/model_card.json")
+    score_candidates_parser.add_argument(
+        "--primary-cache",
+        default="~/.cache/hst/phase4-minilm.json",
+    )
+    score_candidates_parser.add_argument(
+        "--secondary-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    score_candidates_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    score_candidates_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    score_candidates_parser.set_defaults(handler=run_labeling_score_candidates_command)
     weak_parser = labeling_subparsers.add_parser("weak")
     weak_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
     weak_parser.add_argument("--output", default="eval/gold/weak_pairs.jsonl")
@@ -1973,17 +2686,73 @@ def build_parser() -> argparse.ArgumentParser:
         "--candidates",
         default="eval/gold/blocking_candidates.jsonl",
     )
+    learning_curve_parser.add_argument(
+        "--snapshot",
+        default="eval/gold/headlines_snapshot.jsonl",
+    )
     learning_curve_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
     learning_curve_parser.add_argument("--metrics", default="eval/gold/metrics.json")
     learning_curve_parser.add_argument("--repeats", type=int, default=5)
     learning_curve_parser.add_argument("--seed", type=int, default=1337)
+    learning_curve_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/phase4-minilm.json",
+    )
+    learning_curve_parser.add_argument(
+        "--secondary-embedding-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    learning_curve_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    learning_curve_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
     learning_curve_parser.set_defaults(handler=run_eval_learning_curve_command)
     drift_parser = eval_subparsers.add_parser("drift")
     drift_parser.add_argument("--snapshot", default="eval/gold/headlines_snapshot.jsonl")
+    drift_parser.add_argument("--stories", default="eval/gold/stories.jsonl")
+    drift_parser.add_argument("--splits", default="eval/gold/splits.json")
     drift_parser.add_argument("--metrics", default="eval/gold/metrics.json")
     drift_parser.add_argument("--training-vocabulary")
     drift_parser.add_argument("--singleton")
+    drift_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/phase4-minilm.json",
+    )
+    drift_parser.add_argument(
+        "--model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
     drift_parser.set_defaults(handler=run_eval_drift_command)
+    temporal_drift_parser = eval_subparsers.add_parser("temporal-drift")
+    temporal_drift_parser.add_argument(
+        "--manifest",
+        default="eval/weekly/manifest.jsonl",
+    )
+    temporal_drift_parser.add_argument("--metrics", default="eval/gold/metrics.json")
+    temporal_drift_parser.add_argument("--rolling-weeks", type=int, default=2)
+    temporal_drift_parser.add_argument("--bootstrap", type=int, default=1000)
+    temporal_drift_parser.add_argument("--seed", type=int, default=1337)
+    temporal_drift_parser.add_argument(
+        "--embedding-cache",
+        default="~/.cache/hst/phase4-minilm.json",
+    )
+    temporal_drift_parser.add_argument(
+        "--secondary-embedding-cache",
+        default="~/.cache/hst/phase4-secondary.json",
+    )
+    temporal_drift_parser.add_argument(
+        "--primary-model",
+        default="sentence-transformers/all-MiniLM-L6-v2",
+    )
+    temporal_drift_parser.add_argument(
+        "--secondary-model",
+        default="sentence-transformers/paraphrase-MiniLM-L3-v2",
+    )
+    temporal_drift_parser.set_defaults(handler=run_eval_temporal_drift_command)
     return parser
 
 

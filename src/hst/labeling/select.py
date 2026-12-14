@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from collections import defaultdict
 from collections.abc import Iterable
+from math import isfinite
 from typing import Any
 
 from hst.config import SEED
@@ -15,13 +16,14 @@ def select_active_pairs(
     candidate_pairs: Iterable[dict[str, Any]],
     scores: Iterable[float],
     *,
+    exclude_pair_ids: Iterable[str] = (),
     story_by_headline: dict[str, str] | None = None,
     uncertainty_count: int = 50,
     random_count: int = 20,
     max_per_story: int = 3,
     seed: int = SEED,
 ) -> list[dict[str, Any]]:
-    """Select uncertainty and random pairs for the weekly pair-labeling queue."""
+    """Select uniform random audits and story-capped uncertainty pairs."""
     if uncertainty_count < 0 or random_count < 0:
         raise ValueError("selection counts must be non-negative")
     if max_per_story < 1:
@@ -32,62 +34,28 @@ def select_active_pairs(
         raise ValueError("candidate_pairs and scores must have the same length")
     if len({make_pair_id(row["a_id"], row["b_id"]) for row in rows}) != len(rows):
         raise ValueError("candidate pairs contain duplicate pair IDs")
+    probabilities = [float(score) for score in score_list]
+    if any(not isfinite(score) or score < 0.0 or score > 1.0 for score in probabilities):
+        raise ValueError("scores must be finite probabilities between zero and one")
+    excluded = set(exclude_pair_ids)
 
     rng = random.Random(seed)
-    indexed = list(zip(rows, score_list, strict=True))
+    indexed = [
+        (row, score)
+        for row, score in zip(rows, probabilities, strict=True)
+        if make_pair_id(row["a_id"], row["b_id"]) not in excluded
+    ]
     selected: dict[str, dict[str, Any]] = {}
     per_story: defaultdict[str, int] = defaultdict(int)
 
-    def story_key(row: dict[str, Any]) -> str:
-        if story_by_headline:
-            a_story = story_by_headline.get(row["a_id"], "")
-            b_story = story_by_headline.get(row["b_id"], "")
-            if a_story and b_story:
-                return a_story if a_story == b_story else f"{a_story}|{b_story}"
-        return "__unknown__"
-
-    uncertain_order = sorted(
-        indexed,
-        key=lambda item: (
-            abs(float(item[1]) - 0.5),
-            item[0]["a_id"],
-            item[0]["b_id"],
-        ),
-    )
-    for row, score in uncertain_order:
-        uncertain_count = sum(
-            value["sampling"] == "uncertain"
-            for value in selected.values()
-        )
-        if uncertain_count >= uncertainty_count:
-            break
-        pair_id = make_pair_id(row["a_id"], row["b_id"])
-        if pair_id in selected:
-            continue
-        story = story_key(row)
-        if per_story[story] >= max_per_story:
-            continue
-        selected[pair_id] = {
-            "pair_id": pair_id,
-            "a_id": row["a_id"],
-            "b_id": row["b_id"],
-            "score": float(score),
-            "sampling": "uncertain",
+    def stories_for_pair(row: dict[str, Any]) -> set[str]:
+        assignments = story_by_headline or {}
+        return {
+            assignments.get(row["a_id"], f"unassigned:{row['a_id']}"),
+            assignments.get(row["b_id"], f"unassigned:{row['b_id']}"),
         }
-        per_story[story] += 1
 
-    pool = [
-        (row, float(score))
-        for row, score in indexed
-        if make_pair_id(row["a_id"], row["b_id"]) not in selected
-    ]
-    rng.shuffle(pool)
-    for row, score in pool:
-        if sum(value["sampling"] == "random" for value in selected.values()) >= random_count:
-            break
-        story = story_key(row)
-        if per_story[story] >= max_per_story:
-            continue
+    for row, score in rng.sample(indexed, min(random_count, len(indexed))):
         pair_id = make_pair_id(row["a_id"], row["b_id"])
         selected[pair_id] = {
             "pair_id": pair_id,
@@ -96,7 +64,36 @@ def select_active_pairs(
             "score": float(score),
             "sampling": "random",
         }
-        per_story[story] += 1
+
+    uncertain_order = sorted(
+        (
+            item for item in indexed
+            if make_pair_id(item[0]["a_id"], item[0]["b_id"]) not in selected
+        ),
+        key=lambda item: (
+            abs(float(item[1]) - 0.5),
+            item[0]["a_id"],
+            item[0]["b_id"],
+        ),
+    )
+    uncertain_selected = 0
+    for row, score in uncertain_order:
+        if uncertain_selected >= uncertainty_count:
+            break
+        pair_id = make_pair_id(row["a_id"], row["b_id"])
+        pair_stories = stories_for_pair(row)
+        if any(per_story[story] >= max_per_story for story in pair_stories):
+            continue
+        selected[pair_id] = {
+            "pair_id": pair_id,
+            "a_id": row["a_id"],
+            "b_id": row["b_id"],
+            "score": float(score),
+            "sampling": "uncertain",
+        }
+        for story in pair_stories:
+            per_story[story] += 1
+        uncertain_selected += 1
 
     return sorted(
         selected.values(),

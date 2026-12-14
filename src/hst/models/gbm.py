@@ -104,6 +104,25 @@ def train_lightgbm(
     return LightGBMPairModel(parameters).fit(features, labels)
 
 
+def train_fixed_lightgbm(
+    features: np.ndarray,
+    labels: Sequence[int],
+    *,
+    seed: int = 1337,
+) -> LightGBMPairModel:
+    """Fit the fixed, untuned learner used by label-efficiency experiments."""
+    return LightGBMPairModel({
+        "n_estimators": 200,
+        "learning_rate": 0.04,
+        "num_leaves": 15,
+        "max_depth": 4,
+        "min_child_samples": 10,
+        "class_weight": "balanced",
+        "n_jobs": 1,
+        "seed": seed,
+    }).fit(features, labels)
+
+
 def grouped_pair_folds(
     pairs: Sequence[dict[str, Any]],
     story_by_headline: dict[str, str],

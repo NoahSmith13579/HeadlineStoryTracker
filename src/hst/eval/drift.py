@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import random
+from collections import Counter
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
@@ -52,6 +53,55 @@ def iso_week(timestamp: str | datetime) -> str:
     )
     year, week, _ = value.isocalendar()
     return f"{year}-W{week:02d}"
+
+
+def enrich_drift_headlines(
+    headline_rows: Sequence[dict[str, Any]],
+    embeddings: Sequence[Sequence[float]],
+    story_by_headline: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Attach weekly nearest-neighbor and cluster signals to headline rows."""
+    matrix = np.asarray(embeddings, dtype=np.float64)
+    if matrix.ndim != 2 or len(matrix) != len(headline_rows):
+        raise ValueError("embeddings must have one vector per headline")
+    if not np.isfinite(matrix).all():
+        raise ValueError("embeddings must contain only finite values")
+    norms = np.linalg.norm(matrix, axis=1)
+    if np.any(norms == 0):
+        raise ValueError("embeddings must not contain zero vectors")
+    matrix = matrix / norms[:, None]
+    by_week: dict[str, list[int]] = {}
+    for index, row in enumerate(headline_rows):
+        timestamp = row.get("published_at") or row.get("first_seen_at")
+        if timestamp:
+            by_week.setdefault(iso_week(str(timestamp)), []).append(index)
+
+    enriched = [dict(row) for row in headline_rows]
+    for indices in by_week.values():
+        weekly_vectors = matrix[indices]
+        similarities = weekly_vectors @ weekly_vectors.T
+        if len(indices) > 1:
+            np.fill_diagonal(similarities, -np.inf)
+            nearest = np.max(similarities, axis=1)
+        else:
+            nearest = np.asarray([np.nan])
+        cluster_ids = [
+            story_by_headline.get(
+                str(headline_rows[index]["id"]),
+                f"unassigned:{headline_rows[index]['id']}",
+            )
+            for index in indices
+        ]
+        cluster_sizes = Counter(cluster_ids)
+        for position, row_index in enumerate(indices):
+            cluster_size = cluster_sizes[cluster_ids[position]]
+            enriched[row_index]["top_neighbor_cosine"] = (
+                float(nearest[position]) if np.isfinite(nearest[position]) else None
+            )
+            enriched[row_index]["cluster_size"] = cluster_size
+            enriched[row_index]["singleton"] = cluster_size == 1
+            enriched[row_index]["embedding"] = matrix[row_index].tolist()
+    return enriched
 
 
 def unsupervised_drift_signals(
@@ -126,7 +176,7 @@ def unsupervised_drift_signals(
                 else None
             ),
             "centroid": centroid,
-            "centroid_shift_cosine": centroid_shift,
+            "centroid_cosine_to_previous_week": centroid_shift,
             "out_of_vocabulary_rate": oov_rate,
         }
         if centroid is not None:
@@ -137,41 +187,64 @@ def unsupervised_drift_signals(
 def drift_metrics(
     pair_scores_by_week: dict[str, Sequence[float]],
     labels_by_week: dict[str, Sequence[int]],
+    story_pairs_by_week: dict[str, Sequence[tuple[str, str]]],
     *,
     n_bootstrap: int = 2000,
     seed: int = SEED,
+    model_version: str = "drift-v1",
 ) -> dict[str, Any]:
-    """Compute per-week PR-AUC-style performance with story-safe intervals supplied outside."""
+    """Compute weekly PR-AUC with story-level bootstrap intervals."""
     from sklearn.metrics import average_precision_score
 
-    if set(pair_scores_by_week) != set(labels_by_week):
-        raise ValueError("scores and labels must have the same weeks")
+    if n_bootstrap < 1:
+        raise ValueError("n_bootstrap must be positive")
+    if (
+        set(pair_scores_by_week) != set(labels_by_week)
+        or set(pair_scores_by_week) != set(story_pairs_by_week)
+    ):
+        raise ValueError("scores, labels, and story pairs must have the same weeks")
     weeks = {}
     for week in sorted(pair_scores_by_week):
         scores = np.asarray(pair_scores_by_week[week], dtype=np.float64)
         labels = np.asarray(labels_by_week[week], dtype=np.int64)
-        if len(scores) != len(labels) or len(scores) == 0:
-            raise ValueError("each week needs matching non-empty scores and labels")
+        story_pairs = list(story_pairs_by_week[week])
+        if len(scores) != len(labels) or len(scores) != len(story_pairs) or len(scores) == 0:
+            raise ValueError("each week needs matching non-empty scores, labels, and story pairs")
         if len(np.unique(labels)) < 2:
             raise ValueError("each drift week needs positive and negative labels")
         value = float(average_precision_score(labels, scores))
+        story_ids = sorted({story for pair in story_pairs for story in pair})
+        if len(story_ids) < 2:
+            raise ValueError("story bootstrap requires at least two stories per week")
         rng = random.Random(seed + len(weeks))
         estimates = []
         for _ in range(n_bootstrap):
-            indices = [rng.randrange(len(labels)) for _ in labels]
-            boot_labels = labels[indices]
-            boot_scores = scores[indices]
+            sampled = [rng.choice(story_ids) for _ in story_ids]
+            multiplicity = Counter(sampled)
+            weights = np.asarray([
+                multiplicity[first] * (
+                    multiplicity[second] if second != first else 1
+                )
+                for first, second in story_pairs
+            ], dtype=np.float64)
+            included = weights > 0
+            boot_labels = labels[included]
             if len(np.unique(boot_labels)) == 2:
-                estimates.append(float(average_precision_score(boot_labels, boot_scores)))
+                estimates.append(float(average_precision_score(
+                    boot_labels,
+                    scores[included],
+                    sample_weight=weights[included],
+                )))
         weeks[week] = {
             "value": value,
             "ci_95": _drift_percentile_ci(estimates),
             "n": len(labels),
-            "model_version": "drift-v1",
+            "n_stories": len(story_ids),
+            "model_version": model_version,
         }
     return {
         "weeks": weeks,
-        "model_version": "drift-v1",
+        "model_version": model_version,
         "n": sum(len(rows) for rows in labels_by_week.values()),
-        "ci_95": [0.0, 1.0],
+        "interval_method": "story_bootstrap",
     }

@@ -10,3 +10,4 @@ models/cache/
 *.weight
 /data/
 /eval/gold/dis*
+CLAUDE.md

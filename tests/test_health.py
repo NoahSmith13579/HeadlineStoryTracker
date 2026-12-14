@@ -30,6 +30,12 @@ def test_clustering_health_replaces_current_history_entry(tmp_path):
         tmp_path,
         [["a", "b"], ["c"]],
         id_persistence=0.95,
+        drift_signals={
+            "mean_top_neighbor_cosine": 0.81,
+            "singleton_rate": 0.5,
+            "mean_cluster_size": 1.5,
+            "n_headlines": 3,
+        },
     )
 
     entries = [json.loads(line) for line in history.read_text(encoding="utf-8").splitlines()]
@@ -38,3 +44,4 @@ def test_clustering_health_replaces_current_history_entry(tmp_path):
     assert entries[0]["clustering"]["n_clusters"] == 2
     assert entries[0]["clustering"]["singleton_rate"] == 0.5
     assert entries[0]["clustering"]["id_persistence"] == 0.95
+    assert entries[0]["drift_signals"]["mean_top_neighbor_cosine"] == 0.81
