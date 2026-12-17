@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-17T14:33:16Z",
+  "generated_at": "2026-12-17T19:53:02Z",
   "run": {
-    "duration_s": 7.338,
-    "n_new_headlines": 218,
+    "duration_s": 4.653,
+    "n_new_headlines": 216,
     "n_feeds_ok": 24,
     "n_feeds_total": 24
   },
@@ -11,11 +11,11 @@
       "id": "bbc_world",
       "status": "ok",
       "http_status": 200,
-      "items": 27,
-      "new_items": 13,
-      "latency_ms": 433,
+      "items": 26,
+      "new_items": 5,
+      "latency_ms": 306,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "bbc_us",
@@ -23,79 +23,79 @@
       "http_status": 200,
       "items": 22,
       "new_items": 4,
-      "latency_ms": 44,
+      "latency_ms": 184,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "bbc_politics",
       "status": "ok",
       "http_status": 200,
-      "items": 59,
-      "new_items": 6,
-      "latency_ms": 173,
+      "items": 60,
+      "new_items": 7,
+      "latency_ms": 46,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "npr",
       "status": "ok",
       "http_status": 200,
       "items": 10,
-      "new_items": 9,
-      "latency_ms": 158,
+      "new_items": 4,
+      "latency_ms": 119,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "nyt_home",
       "status": "ok",
       "http_status": 200,
       "items": 19,
-      "new_items": 12,
-      "latency_ms": 114,
+      "new_items": 14,
+      "latency_ms": 154,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "nyt_world",
       "status": "ok",
       "http_status": 200,
-      "items": 57,
-      "new_items": 6,
-      "latency_ms": 46,
+      "items": 58,
+      "new_items": 2,
+      "latency_ms": 50,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "guardian_world",
       "status": "ok",
       "http_status": 200,
       "items": 45,
-      "new_items": 23,
-      "latency_ms": 150,
+      "new_items": 10,
+      "latency_ms": 158,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "guardian_us",
       "status": "ok",
       "http_status": 200,
       "items": 33,
-      "new_items": 11,
-      "latency_ms": 44,
+      "new_items": 10,
+      "latency_ms": 61,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "aljazeera",
       "status": "ok",
       "http_status": 200,
       "items": 25,
-      "new_items": 25,
-      "latency_ms": 268,
+      "new_items": 18,
+      "latency_ms": 194,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "cnn",
@@ -103,29 +103,29 @@
       "http_status": 200,
       "items": 69,
       "new_items": 0,
-      "latency_ms": 223,
+      "latency_ms": 210,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "abc",
       "status": "ok",
       "http_status": 200,
       "items": 25,
-      "new_items": 5,
-      "latency_ms": 349,
+      "new_items": 1,
+      "latency_ms": 320,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "cbs",
       "status": "ok",
       "http_status": 200,
       "items": 30,
-      "new_items": 14,
-      "latency_ms": 144,
+      "new_items": 26,
+      "latency_ms": 154,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "fox",
@@ -133,87 +133,87 @@
       "http_status": 200,
       "items": 25,
       "new_items": 25,
-      "latency_ms": 192,
+      "latency_ms": 145,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "dw",
       "status": "ok",
       "http_status": 200,
       "items": 140,
-      "new_items": 14,
-      "latency_ms": 2991,
+      "new_items": 9,
+      "latency_ms": 471,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "nbc",
       "status": "ok",
       "http_status": 200,
       "items": 25,
-      "new_items": 6,
-      "latency_ms": 180,
+      "new_items": 14,
+      "latency_ms": 360,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "pbs",
       "status": "ok",
       "http_status": 200,
       "items": 20,
-      "new_items": 1,
-      "latency_ms": 189,
+      "new_items": 11,
+      "latency_ms": 354,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "propublica",
       "status": "ok",
       "http_status": 200,
       "items": 20,
-      "new_items": 4,
-      "latency_ms": 235,
+      "new_items": 2,
+      "latency_ms": 250,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "politico",
       "status": "ok",
       "http_status": 200,
       "items": 30,
-      "new_items": 1,
-      "latency_ms": 140,
+      "new_items": 0,
+      "latency_ms": 164,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "thehill",
       "status": "ok",
       "http_status": 200,
       "items": 100,
-      "new_items": 20,
-      "latency_ms": 177,
+      "new_items": 47,
+      "latency_ms": 305,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "time",
       "status": "ok",
       "http_status": 200,
       "items": 25,
-      "new_items": 8,
-      "latency_ms": 140,
+      "new_items": 4,
+      "latency_ms": 210,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "sky_news",
-      "status": "ok",
-      "http_status": 200,
-      "items": 10,
-      "new_items": 3,
-      "latency_ms": 227,
+      "status": "not_modified",
+      "http_status": 304,
+      "items": 0,
+      "new_items": 0,
+      "latency_ms": 91,
       "consecutive_failures": 0,
       "last_success": "2026-12-17T14:33:16Z"
     },
@@ -222,49 +222,49 @@
       "status": "ok",
       "http_status": 200,
       "items": 21,
-      "new_items": 2,
-      "latency_ms": 246,
+      "new_items": 0,
+      "latency_ms": 21,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "bbc_science",
       "status": "ok",
       "http_status": 200,
       "items": 42,
-      "new_items": 2,
-      "latency_ms": 146,
+      "new_items": 1,
+      "latency_ms": 38,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     },
     {
       "id": "bbc_health",
       "status": "ok",
       "http_status": 200,
       "items": 57,
-      "new_items": 4,
-      "latency_ms": 198,
+      "new_items": 2,
+      "latency_ms": 34,
       "consecutive_failures": 0,
-      "last_success": "2026-12-17T14:33:16Z"
+      "last_success": "2026-12-17T19:53:02Z"
     }
   ],
   "quality": {
-    "null_timestamp_rate": 0.0045871559633027525,
-    "dup_rate": 0.009174311926605505,
-    "non_english_rate": 0.03211009174311927
+    "null_timestamp_rate": 0.004629629629629629,
+    "dup_rate": 0.013888888888888888,
+    "non_english_rate": 0.037037037037037035
   },
   "clustering": {
-    "n_clusters": 926,
+    "n_clusters": 942,
     "median_size": 1.0,
-    "singleton_rate": 0.6868250539956804,
-    "id_persistence": 0.9072398190045249
+    "singleton_rate": 0.6719745222929936,
+    "id_persistence": 0.9236641221374046
   },
   "model_version": "cosine-baseline",
   "fallback": false,
   "drift_signals": {
-    "mean_top_neighbor_cosine": 0.6221688163329486,
-    "singleton_rate": 0.6868250539956804,
-    "mean_cluster_size": 1.8390928725701945,
-    "n_headlines": 1703
+    "mean_top_neighbor_cosine": 0.6318490588853481,
+    "singleton_rate": 0.6719745222929936,
+    "mean_cluster_size": 1.8800424628450105,
+    "n_headlines": 1771
   }
 }
