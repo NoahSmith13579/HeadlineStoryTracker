@@ -34917,8 +34917,65 @@
       "out_of_vocabulary_rate": 3
     },
     "supervised_comparison": {
-      "status": "not_computed",
-      "reason": "requires labeled pairs spanning multiple gold weeks and explicit frozen, rolling-window, and expanding-window model scores"
+      "model_version": "phase8-temporal-drift-v1",
+      "status": "insufficient_labeled_weeks",
+      "evaluation_sampling": "random",
+      "rolling_weeks": 2,
+      "n_weeks": 1,
+      "protocols": {
+        "frozen": {
+          "weeks": {},
+          "training_windows": {}
+        },
+        "rolling": {
+          "weeks": {},
+          "training_windows": {}
+        },
+        "expanding": {
+          "weeks": {},
+          "training_windows": {}
+        }
+      },
+      "skipped": [
+        {
+          "week": "2026-W51",
+          "protocol": "all",
+          "reason": "at least two labeled weeks are required"
+        }
+      ],
+      "n_pairs": 69,
+      "n_random_audit_pairs": 20,
+      "n_random_audit_weeks": 1,
+      "n_bundles": 1,
+      "n_bundle_weeks": 1,
+      "feature_set": [
+        "minilm_cosine",
+        "secondary_embedding_cosine",
+        "tfidf_cosine",
+        "char_trigram_jaccard",
+        "shared_token_count",
+        "shared_token_ratio",
+        "length_ratio",
+        "title_length_delta",
+        "person_overlap",
+        "org_overlap",
+        "gpe_overlap",
+        "loc_overlap",
+        "entity_jaccard",
+        "entity_only_count",
+        "main_entity_overlap",
+        "entity_count_delta",
+        "number_set_overlap",
+        "number_conflict",
+        "absolute_hours_apart",
+        "same_utc_day",
+        "same_outlet",
+        "both_wire",
+        "one_wire",
+        "source_pair_prior",
+        "number_count_delta"
+      ],
+      "classifier": "fixed_lightgbm_200_estimators"
     }
   },
   "weak_label_audit": {
