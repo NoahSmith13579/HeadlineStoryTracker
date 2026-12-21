@@ -102,3 +102,9 @@
 - Added a per-pair split audit; the active annotations do not overwrite gold labels or alter fixed partitions.
 - Added current-window candidate scoring and a versioned active-label archive; random audits are sampled independently of uncertainty selection and retain sampling provenance.
 - Refit the full pair feature extractor for each learning-curve subset and added frozen, rolling, and expanding temporal evaluations over week-specific audit bundles.
+
+## 2026-12-21 - Cluster bootstrap interval fix
+
+- Fixed `bootstrap_clusters_by_story`: it now resamples connected components of stories joined by a shared predicted cluster and tags each drawn copy, instead of resampling single stories whose duplicates merged and whose cross-story merge errors were dropped. Reports `n_resampling_units`.
+- Regenerated `cluster_level` (`eval cluster`) and `cross_encoder_level` (`eval stack`) intervals in `metrics.json` and the model card; point estimates are unchanged and every ARI and B-cubed F1 estimate now lies inside its interval (group-test GBM ARI 0.727, previously [0.774, 0.982], now [0.636, 0.907]).
+- Added regression tests for interval coverage with merge errors and for retaining merge errors.

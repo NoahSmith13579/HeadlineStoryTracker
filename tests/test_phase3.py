@@ -260,6 +260,39 @@ def test_cluster_bootstrap_reports_intervals_by_story():
     assert result["b_cubed_f1_ci"][0] <= result["b_cubed_f1_ci"][1]
 
 
+def _merge_error_partition():
+    # 30 stories of size 3; ten predicted clusters wrongly merge two stories each.
+    y_true, y_pred = [], []
+    for story in range(30):
+        cluster = story // 2 if story < 20 else story
+        y_true.extend([f"s{story}"] * 3)
+        y_pred.extend([f"c{cluster}"] * 3)
+    return y_true, y_pred
+
+
+def test_cluster_bootstrap_interval_contains_estimate_with_merge_errors():
+    # Story-at-a-time resampling dropped cross-story merge errors and merged duplicate
+    # copies, putting the observed ARI below its whole interval.
+    y_true, y_pred = _merge_error_partition()
+    result = bootstrap_clusters_by_story(y_true, y_pred, y_true, n_bootstrap=300, seed=1337)
+    observed = cluster_metrics(y_true, y_pred)
+    for metric in ("ari", "b_cubed_f1"):
+        low, high = result[f"{metric}_ci"]
+        assert low <= observed[metric] <= high, metric
+
+
+def test_cluster_bootstrap_keeps_merge_errors_between_matching_copies():
+    # Two stories wrongly merged: every resample that draws both keeps the merge error.
+    result = bootstrap_clusters_by_story(
+        ["a"] * 2 + ["b"] * 2,
+        ["x"] * 4,
+        ["a"] * 2 + ["b"] * 2,
+        n_bootstrap=200,
+        seed=3,
+    )
+    assert result["b_cubed_precision_ci"][0] < 1.0
+
+
 def test_group_split_keeps_stories_on_one_side_and_drops_crossing_pairs():
     pairs = [
         {"pair_id": "ab", "a_id": "a", "b_id": "b"},

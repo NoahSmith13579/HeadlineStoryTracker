@@ -344,30 +344,66 @@ def bootstrap_clusters_by_story(
         raise ValueError("labels and story_groups must have the same length")
     if n_bootstrap < 1:
         raise ValueError("n_bootstrap must be positive")
-    grouped_indices: dict[str, list[int]] = defaultdict(list)
-    for index, group in enumerate(story_groups):
-        grouped_indices[group].append(index)
-    if not grouped_indices:
+    """Bootstrap cluster metrics over blocks of whole stories.
+
+    Resampling single stories loses errors that span two stories: a predicted cluster that
+    merges stories A and B only counts as an error when a resample happens to draw both, and
+    duplicated copies of a story merge into one larger, trivially correct cluster. Both bias
+    pair-counting metrics such as ARI upward. Instead, the resampling unit is a connected
+    component of stories joined by any shared predicted cluster, and every drawn copy is tagged
+    so it is scored as an independent replicate.
+    """
+    if len(y_true) != len(y_pred) or len(y_true) != len(story_groups):
+        raise ValueError("labels and story_groups must have the same length")
+    if n_bootstrap < 1:
+        raise ValueError("n_bootstrap must be positive")
+    if not story_groups:
         raise ValueError("story bootstrap requires at least one story group")
+
+    parent = list(range(len(y_true)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    first_index: dict[tuple[str, Hashable], int] = {}
+    for index in range(len(y_true)):
+        for key in (
+            ("story", story_groups[index]),
+            ("true", y_true[index]),
+            ("pred", y_pred[index]),
+        ):
+            other = first_index.setdefault(key, index)
+            root, other_root = find(index), find(other)
+            if root != other_root:
+                parent[max(root, other_root)] = min(root, other_root)
+    unit_indices: dict[int, list[int]] = defaultdict(list)
+    for index in range(len(y_true)):
+        unit_indices[find(index)].append(index)
+    units = [unit_indices[root] for root in sorted(unit_indices)]
+
     rng = random.Random(seed)
-    groups = sorted(grouped_indices)
     samples = {
         metric: []
         for metric in ("b_cubed_precision", "b_cubed_recall", "b_cubed_f1", "ari", "v_measure")
     }
     for _ in range(n_bootstrap):
-        indices = [
-            index
-            for group in rng.choices(groups, k=len(groups))
-            for index in grouped_indices[group]
-        ]
-        result = cluster_metrics(
-            [y_true[index] for index in indices],
-            [y_pred[index] for index in indices],
-        )
+        sampled_true: list[tuple[Hashable, int]] = []
+        sampled_pred: list[tuple[Hashable, int]] = []
+        for draw, unit in enumerate(rng.choices(units, k=len(units))):
+            for index in unit:
+                sampled_true.append((y_true[index], draw))
+                sampled_pred.append((y_pred[index], draw))
+        result = cluster_metrics(sampled_true, sampled_pred)
         for metric in samples:
             samples[metric].append(float(result[metric]))
     return {
         f"{metric}_ci": _percentile_interval(values)
         for metric, values in samples.items()
-    } | {"n": len(y_true), "n_stories": len(groups)}
+    } | {
+        "n": len(y_true),
+        "n_stories": len(set(story_groups)),
+        "n_resampling_units": len(units),
+    }
