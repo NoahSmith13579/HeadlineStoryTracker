@@ -159,3 +159,4 @@
 - Removed the gold and weekly headline snapshots, and the titles in `eval/errors.csv`, `eval/gold/story_changes.csv`, and `docs/figures/chaining_cases.json`. Labels keep headline IDs.
 - Added `eval/gold/snapshot_summary.json` (counts and dates only), which the datasheet tables now use.
 - Skipped background GBM scoring when the gold snapshot is absent, and removed the weekly workflow, because both need the titles.
+- Corrected the Model page, README, and methodology, which still said LightGBM scores every live run in the background.

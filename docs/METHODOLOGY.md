@@ -26,7 +26,7 @@ LightGBM and cosine use separate clustering thresholds because their scores are 
 
 ## Safeguards in production
 
-- LightGBM runs in the background on every update, and its groups are compared with the live ones.
+- LightGBM was evaluated offline. The pipeline can also run it in the background and compare its groups with the live ones, but that needs the unpublished headline titles, so this repository skips it.
 - If a model fails to load or takes too long, the run falls back to cosine and says so on the site.
 - Only the project owner can change the live model, through one setting.
 

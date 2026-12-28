@@ -309,7 +309,7 @@ function renderSummary({ metrics, health }) {
       LIVE_MODELS[live] ? ` (${LIVE_MODELS[live]}).` : ".",
       health?.fallback ? " The last run fell back to the baseline after a scoring failure." : ""),
     evaluated ? h("p", {}, "The learned model evaluated below is ", h("strong", {}, evaluated),
-      live === evaluated ? "." : ". It runs in the background for comparison and does not decide " +
+      live === evaluated ? "." : ". It was evaluated offline and does not decide " +
         "what the live site shows.") : null,
   ];
 }

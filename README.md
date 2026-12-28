@@ -42,7 +42,7 @@ flowchart LR
   G --> H[Static site]
 ```
 
-A scheduled GitHub Actions workflow runs the whole chain. Headlines and story history live on the repository's `data` branch. The learned model scores every run in the background, so it can be compared with the live method without affecting the site. If scoring fails, the run falls back to embedding similarity and still publishes.
+A scheduled GitHub Actions workflow runs the whole chain. Headlines and story history live on the repository's `data` branch. The live site uses embedding similarity only. The learned model was evaluated offline: scoring live headlines with it needs the labeled headline titles, which are not published.
 
 ## 4. Data
 
