@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Headline Story Tracker</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <a class="skip" href="#stories">Skip to stories</a>
+    <main>
+      <nav><a href="./model.html">How the model performs</a></nav>
+      <h1>Headline Story Tracker</h1>
+      <p id="status" role="status">Loading live stories...</p>
+      <p id="health"></p>
+      <div class="filters" hidden>
+        <label for="category">Covered by</label>
+        <select id="category"></select>
+        <span id="shown" class="meta" role="status"></span>
+      </div>
+      <p id="key" class="note" hidden></p>
+      <ul id="stories" tabindex="-1"></ul>
+    </main>
+    <dialog id="story-dialog" aria-labelledby="story-title">
+      <button id="close-dialog" class="close" type="button">Close</button>
+      <article id="story-detail"></article>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

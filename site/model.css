@@ -1,0 +1,57 @@
+section {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.callout { border: 2px solid var(--ink-2); }
+.callout li { margin: 0.35rem 0; max-width: 44rem; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td {
+  padding: 0.4rem 0.75rem 0.4rem 0;
+  border-bottom: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+}
+th { vertical-align: bottom; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td { white-space: nowrap; }
+.ci { display: block; color: var(--ink-2); font-size: 0.8rem; }
+
+figure { margin: 1rem 0 0; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.panels > * { min-width: 0; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.gridline { stroke: var(--grid); }
+.axis { stroke: var(--axis); }
+.reference { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.whisker { stroke-width: 2; opacity: 0.55; }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.hit { fill: transparent; }
+.hit:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.key { display: inline-block; width: 1rem; height: 3px; margin-right: 0.4rem; border-radius: 2px; vertical-align: middle; }
+details { margin-top: 0.5rem; font-size: 0.9rem; }
+summary { cursor: pointer; color: var(--ink-2); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 0.5rem 0 1rem; }
+.tiles dt { color: var(--ink-2); font-size: 0.875rem; }
+.tiles dd { margin: 0; font-size: 1.5rem; font-weight: 600; }
+
+#tooltip {
+  position: fixed;
+  z-index: 1;
+  max-width: 18rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+#tooltip strong { font-variant-numeric: tabular-nums; }

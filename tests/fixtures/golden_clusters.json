@@ -1,0 +1,10 @@
+{
+  "ids": ["h1", "h2", "h3", "h4"],
+  "pairs": [
+    {"a_id": "h1", "b_id": "h2", "probability": 0.90},
+    {"a_id": "h2", "b_id": "h3", "probability": 0.10},
+    {"a_id": "h3", "b_id": "h4", "probability": 0.90}
+  ],
+  "tau": 0.5,
+  "clusters": [["h1", "h2"], ["h3", "h4"]]
+}

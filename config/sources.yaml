@@ -1,0 +1,250 @@
+- id: bbc_world
+  name: BBC World
+  feed_url: https://feeds.bbci.co.uk/news/world/rss.xml
+  region: global
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false
+- id: bbc_us
+  name: BBC US and Canada
+  feed_url: https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml
+  region: north-america
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false
+- id: bbc_politics
+  name: BBC Politics
+  feed_url: https://feeds.bbci.co.uk/news/politics/rss.xml
+  region: uk
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false
+- id: npr
+  name: NPR News
+  feed_url: https://feeds.npr.org/1001/rss.xml
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked by the owner 2026-12-28. Terms allow this use."
+  tos_checked: true
+  enabled: true
+- id: nyt_home
+  name: New York Times
+  feed_url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: RSS is allowed for personal or non-commercial use, but terms bar automated collection and machine learning use. https://help.nytimes.com/policies/115014893428-Terms-of-Service"
+  tos_checked: true
+  enabled: false
+- id: nyt_world
+  name: New York Times World
+  feed_url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+  region: global
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: RSS is allowed for personal or non-commercial use, but terms bar automated collection and machine learning use. https://help.nytimes.com/policies/115014893428-Terms-of-Service"
+  tos_checked: true
+  enabled: false
+- id: guardian_world
+  name: The Guardian World
+  feed_url: https://www.theguardian.com/world/rss
+  region: global
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated collection, text and data mining, and machine learning use. https://www.theguardian.com/help/terms-of-service"
+  tos_checked: true
+  enabled: false
+- id: guardian_us
+  name: The Guardian US
+  feed_url: https://www.theguardian.com/us-news/rss
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated collection, text and data mining, and machine learning use. https://www.theguardian.com/help/terms-of-service"
+  tos_checked: true
+  enabled: false
+- id: aljazeera
+  name: Al Jazeera
+  feed_url: https://www.aljazeera.com/xml/rss/all.xml
+  region: global
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated access and text or data mining. https://www.aljazeera.com/terms-and-conditions/"
+  tos_checked: true
+  enabled: false
+- id: cnn
+  name: CNN
+  feed_url: http://rss.cnn.com/rss/cnn_topstories.rss
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated collection, building databases, and AI training. https://www.cnn.com/terms"
+  tos_checked: true
+  enabled: false
+- id: abc
+  name: ABC News
+  feed_url: https://abcnews.go.com/abcnews/topstories
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated access, data mining, and building data sets. https://disneytermsofuse.com/english/"
+  tos_checked: true
+  enabled: false
+- id: cbs
+  name: CBS News
+  feed_url: https://www.cbsnews.com/latest/rss/main
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar unauthorized scraping, data mining, and automated collection. https://legal.paramount.com/us/en/cbsi/terms-of-use"
+  tos_checked: true
+  enabled: false
+- id: fox
+  name: Fox News
+  feed_url: https://moxie.foxnews.com/google-publisher/latest.xml
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: RSS is allowed for personal, non-commercial use, but terms bar AI training. https://www.foxnews.com/terms-of-use"
+  tos_checked: true
+  enabled: false
+- id: dw
+  name: Deutsche Welle
+  feed_url: https://rss.dw.com/rdf/rss-en-all
+  region: europe
+  category: international
+  is_wire: false
+  language: en
+  tos_note: ""
+  tos_checked: true
+  enabled: true
+- id: france24
+  name: France24
+  feed_url: https://www.france24.com/en/rss
+  region: europe
+  category: international
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated collection, text and data mining, and AI use. https://www.francemm.com/en/legal-notice"
+  tos_checked: true
+  enabled: false
+- id: nbc
+  name: NBC News
+  feed_url: https://feeds.nbcnews.com/nbcnews/public/news
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: ""
+  tos_checked: true
+  enabled: true
+- id: pbs
+  name: PBS NewsHour
+  feed_url: https://www.pbs.org/newshour/feeds/rss/headlines
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: ""
+  tos_checked: true
+  enabled: true
+- id: propublica
+  name: ProPublica
+  feed_url: https://www.propublica.org/feeds/propublica/main
+  region: us
+  category: specialty
+  is_wire: false
+  language: en
+  tos_note: ""
+  tos_checked: true
+  enabled: true
+- id: politico
+  name: Politico
+  feed_url: https://rss.politico.com/politics-news.xml
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "2026-12-28. Off: owner's decision. The terms page blocked automated requests, so no terms are summarized here."
+  tos_checked: true
+  enabled: false
+- id: thehill
+  name: The Hill
+  feed_url: https://thehill.com/feed/?feed=partnerfeed-news-feed&format=rss
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked by the owner 2026-12-28. Off: terms do not allow this use."
+  tos_checked: true
+  enabled: false
+- id: time
+  name: Time
+  feed_url: https://time.com/feed/
+  region: us
+  category: national
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms bar automated access and copying. https://legal.time.com/terms-of-service/"
+  tos_checked: true
+  enabled: false
+- id: sky_news
+  name: Sky News
+  feed_url: https://feeds.skynews.com/feeds/rss/world.xml
+  region: uk
+  category: national
+  is_wire: false
+  language: en
+  tos_note: ""
+  tos_checked: true
+  enabled: true
+- id: bbc_tech
+  name: BBC Technology
+  feed_url: https://feeds.bbci.co.uk/news/technology/rss.xml
+  region: uk
+  category: specialty
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false
+- id: bbc_science
+  name: BBC Science and Environment
+  feed_url: https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+  region: uk
+  category: specialty
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false
+- id: bbc_health
+  name: BBC Health
+  feed_url: https://feeds.bbci.co.uk/news/health/rss.xml
+  region: uk
+  category: specialty
+  is_wire: false
+  language: en
+  tos_note: "Checked 2026-12-28. Off: terms need permission for computer analysis or AI use and bar taking metadata from RSS. https://www.bbc.co.uk/usingthebbc/terms-of-use/"
+  tos_checked: true
+  enabled: false

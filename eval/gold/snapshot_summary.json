@@ -1,0 +1,32 @@
+{
+  "headlines": 1000,
+  "first_date": "2026-11-19",
+  "last_date": "2026-11-30",
+  "by_source": {
+    "abc": 52,
+    "aljazeera": 54,
+    "bbc_health": 47,
+    "bbc_politics": 43,
+    "bbc_science": 39,
+    "bbc_tech": 17,
+    "bbc_us": 34,
+    "bbc_world": 53,
+    "cbs": 53,
+    "cnn": 4,
+    "dw": 51,
+    "fox": 52,
+    "france24": 3,
+    "guardian_us": 48,
+    "guardian_world": 52,
+    "nbc": 52,
+    "npr": 50,
+    "nyt_home": 51,
+    "nyt_world": 49,
+    "pbs": 46,
+    "politico": 17,
+    "propublica": 15,
+    "sky_news": 30,
+    "thehill": 48,
+    "time": 40
+  }
+}

@@ -1,0 +1,38 @@
+﻿change,decision,status,action,claude_suggestion,why,story_ids,headline_ids
+25,no,your call,merge stories,no,Two different trees and ceremonies,s_984d84d0 s_0a6e7055,
+26,no,your call,merge stories,no,Same topic; no shared event,s_13c2c8e0 s_a510a9ff,
+27,no,your call,merge stories,no,"Same peace effort, but separate developments",s_d480b4c5 s_1745a14c,
+28,no,your call,merge stories,no,The headlines do not show they cover the same report,s_dc1faf19 s_d65394de,
+29,no,your call,merge stories,no,"Trump's trades over the year, not Huang's return",s_6e21213d s_da77bac6,
+30,yes,your call,merge stories,no,Flight delays; the headline does not mention the storms,s_7064b5be s_81f19765,
+31,yes,your call,merge stories,no,Travel rush; the headline does not mention the storms,s_7064b5be story_mx3smiof_ax5ing,
+32,no,your call,merge stories,no,"California tides and floods, not clearly the same storms",s_7064b5be s_e5cd59cd,
+33,no,your call,merge stories,no,"Climate findings before the summit, not its outcome. If yes, the forest headline still stays out",s_295db229 s_22a02c22,
+34,no,your call,merge stories,no,A profile of the winner. Decide this the same way as the El Chapo Isidro profile,s_432abfa3 s_acccca45,
+35,yes,your call,split headline out,yes,A profile of the man arrested. Decide this the same way as the Feijóo profile,s_f4f08faf,f7671820ae49b427
+36,no,your call,split headline out,no,"Denny's is reacting to Huang's return, which the guide keeps together",s_6e21213d,5d0ea6972c9f0e59
+37,no,your call,split headline out,no,"Follow-up to the same election, which the guide keeps together",s_432abfa3,6942c7e309fd781b
+1,yes,clear,merge stories,yes,Same plane crash,s_4be53696 s_a1bff371 s_eeeeb2d8,
+2,yes,clear,merge stories,yes,Same Duterte trial,s_7a59d0c3 s_b3634e84 s_a14a7a2d,
+3,yes,clear,merge stories,yes,Same Palisades Fire verdict,s_8afa934a s_81516233,
+4,yes,clear,merge stories,yes,Same state visit,s_7b535f01 s_4dc9424a,
+5,yes,clear,merge stories,yes,Same escape and capture,s_75108020 s_0c53c555,
+6,yes,clear,merge stories,yes,Same court case,s_0a35b524 s_10830e19,
+7,yes,clear,merge stories,yes,Same arrest,s_dd03fb30 s_f4f08faf,
+8,yes,clear,merge stories,yes,Same Iowa detonation,s_2d041b44 s_34d37551,
+9,yes,clear,merge stories,yes,Same Iowa detonation,s_2d041b44 s_84eea3bf,
+10,yes,clear,merge stories,yes,Follow-up testing after the Iowa detonation,s_2d041b44 s_370ffa8c,
+11,yes,clear,merge stories,yes,Reaction to the same election result,s_432abfa3 s_952deed6,
+12,yes,clear,merge stories,yes,Same summit,s_36c8b3dc s_90d47ac5,
+13,yes,clear,merge stories,yes,Response to the same remark,s_9aaf0d86 s_2013f0ed,
+14,yes,clear,merge stories,yes,Same claim,s_3372ae96 s_968727f7,
+15,yes,clear,merge stories,yes,Same investigation,s_8220b3cc s_11e19268,
+16,yes,clear,merge stories,yes,Response to the same Smithsonian plan,s_05251873 s_d0deffc1,
+17,yes,clear,merge stories,yes,Same criticism of the EU deal,s_0b4f2979 s_618d1435,
+18,yes,clear,merge stories,yes,Same stock market listing,s_f09fdc45 s_78d599f1,
+19,yes,clear,merge stories,yes,Same outbreak with changing counts,s_0c41eb56 s_9dc45aa7,
+20,yes,clear,split headline out,yes,Separate affordability plans,s_46bde95d,edf7059d79f8ea20
+21,yes,clear,split headline out,yes,"Forest report, not the climate summit",s_295db229,1cf4c847a4f021d3
+22,yes,clear,mark as roundup,yes,Covers two events; you marked its pairs ambiguous,s_5330c16a,
+23,yes,clear,mark as roundup,yes,Covers two events; you matched it to one and marked the other ambiguous,s_362ba70c,
+24,yes,clear,split headline out and mark as roundup,yes,Covers two events; you marked it ambiguous,s_6e21213d,d7196774773e438d
