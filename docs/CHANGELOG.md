@@ -160,3 +160,4 @@
 - Added `eval/gold/snapshot_summary.json` (counts and dates only), which the datasheet tables now use.
 - Skipped background GBM scoring when the gold snapshot is absent, and removed the weekly workflow, because both need the titles.
 - Corrected the Model page, README, and methodology, which still said LightGBM scores every live run in the background.
+- Reworded the live audit descriptions in the past tense, because weekly labeling has stopped.

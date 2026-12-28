@@ -168,7 +168,7 @@ The "Evolving Story" errors would mark headlines about the same story as differe
 
 ## 9. Running it over time
 
-**Live audit.** Each week a random sample of recent candidate pairs is labeled and compared with the stories the live method builds. Recall covers only pairs the candidate search proposed.
+**Live audit.** In two weeks of December 2026, random samples of recent candidate pairs were labeled and compared with the stories the live method built. Recall covered only pairs the candidate search proposed. The weekly labeling has since stopped.
 
 <!-- table:live_audit -->
 | Week | Random pairs | Precision | Recall |
@@ -275,7 +275,7 @@ python -m http.server 8000 --directory site
 
 **What is included:** code, labels, splits, results, and the small LightGBM model. Headline titles and URLs, embeddings, and cross-encoder weights are not included.
 
-The weekly labeling routine is described in [docs/PHASE8_WEEKLY.md](docs/PHASE8_WEEKLY.md), and design decisions are logged in [docs/DECISIONS.md](docs/DECISIONS.md).
+The weekly labeling routine that was used is described in [docs/PHASE8_WEEKLY.md](docs/PHASE8_WEEKLY.md), and design decisions are logged in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## License
 

@@ -584,8 +584,8 @@ function renderLiveAudit({ metrics }) {
   const check = audit.uncertainty_calibration;
   const cell = (value) => estimate(value?.value, value?.ci_95);
   return [
-    h("p", {}, "Each week a random sample of recent headline pairs is labeled by hand and compared " +
-      "with the stories the live method builds from the same headlines. Precision is how often grouped pairs belonged together. " +
+    h("p", {}, "In December 2026, weekly random samples of recent headline pairs were labeled by hand and compared " +
+      "with the stories the live method built from the same headlines. Precision is how often grouped pairs belonged together. " +
       "Recall is how many true matches were grouped."),
     legend(series),
     chart(null, "Running precision and recall by week", (width) => xyChart(width, {

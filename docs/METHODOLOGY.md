@@ -36,7 +36,7 @@ LightGBM and cosine use separate clustering thresholds because their scores are 
 
 The main split assigns whole stories to training, validation, and test sets. Pairs that cross sets are dropped. A second split trains on earlier weeks and tests on the final week. Word statistics, source statistics, calibration, and thresholds never use test stories.
 
-The splits were redrawn after a label review in December 2026. Earlier versions of the data were scored repeatedly during development, so the test split is not an untouched final exam. The weekly live audit provides fresh data.
+The splits were redrawn after a label review in December 2026. Earlier versions of the data were scored repeatedly during development, so the test split is not an untouched final exam. The weekly live audit, which has since stopped, provided fresh data.
 
 ### Measures
 
@@ -51,7 +51,7 @@ Intervals are 95% ranges from resampling whole stories, since pairs that share a
 
 ### Live audit
 
-Each week the workflow picks random candidate pairs and pairs the learned model is unsure about. The owner labels both. Accuracy uses only the random pairs. A pair counts as grouped when the live method puts both headlines in the same story. Pairs the candidate search never proposed are not covered.
+While weekly labeling ran, a workflow picked random candidate pairs and pairs the learned model was unsure about each week, and the owner labeled both. Accuracy uses only the random pairs. A pair counts as grouped when the live method puts both headlines in the same story. Pairs the candidate search never proposed are not covered.
 
 ### Drift and learning curves
 

@@ -93,7 +93,7 @@ I checked several hundred of the stories by hand over a month's time as it gathe
 
 ### Weekly labels
 
-Each week adds a small set of pairs from recent headlines. Random pairs measure accuracy. Uncertain pairs are chosen because the model was unsure, and are used only for training and calibration checks.
+In December 2026, small sets of pairs from recent headlines were labeled each week. Random pairs measured accuracy. Uncertain pairs were chosen because the model was unsure, and were used only for training and calibration checks.
 
 <!-- table:weekly_labels -->
 | Week | Labeled pairs | Random | Uncertain |
@@ -119,4 +119,4 @@ The labels and splits are licensed under [CC BY 4.0](https://creativecommons.org
 
 ## Maintenance
 
-The gold set is fixed. If its labels are revised, the pairs, splits, models, and metrics must all be rebuilt. Weekly labels are added in `eval/weekly/`.
+The gold set is fixed. If its labels are revised, the pairs, splits, models, and metrics must all be rebuilt. The weekly labels are in `eval/weekly/`. Weekly labeling has stopped, so no more are being added.
