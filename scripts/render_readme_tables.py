@@ -152,7 +152,8 @@ def drift(metrics: dict[str, Any]) -> str:
             result = gold["protocols"][protocol]["weeks"].get(week)
             row.append(number(result["value"], result["ci_95"]) if result else "n/a")
         rows.append(row)
-    return markdown(["Week", "Cosine", "Trained once", "Retrained on all past weeks"], rows)
+    headers = ["Week", "Cosine", "Trained on the first week only", "Retrained every week"]
+    return markdown(headers, rows)
 
 
 def live_audit(metrics: dict[str, Any]) -> str:

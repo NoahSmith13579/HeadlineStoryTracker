@@ -161,3 +161,7 @@
 - Skipped background GBM scoring when the gold snapshot is absent, and removed the weekly workflow, because both need the titles.
 - Corrected the Model page, README, and methodology, which still said LightGBM scores every live run in the background.
 - Reworded the live audit descriptions in the past tense, because weekly labeling has stopped.
+
+## 2026-12-30 - Clearer drift and ablation results
+
+- Rewrote the drift card on the Model page: shorter text, a one-line result per chart read from the paired intervals, and only one retrained version in the charts (the recent-weeks version stays in the data table). The feature group card is now titled "Feature group ablation". The README uses the same wording.
