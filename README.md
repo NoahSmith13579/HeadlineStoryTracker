@@ -129,7 +129,7 @@ Calibration merges many scores into a few levels, and the resulting ties lower P
 
 Single linkage chains loosely related headlines into large groups, which is why average linkage is used. [Real examples](docs/figures/chaining_cases.json) are saved in the repository, by headline ID only.
 
-**What each feature group adds to LightGBM.** A negative number means the model got worse without the group.
+**Feature group ablation.** Each row retrains LightGBM without one group of features. A negative number means the model got worse without the group.
 
 <!-- table:ablations -->
 | Feature group removed | Change in PR-AUC |
@@ -178,10 +178,10 @@ The "Evolving Story" errors would mark headlines about the same story as differe
 | All weeks | 59 | 1.000 [0.741, 1.000] | 0.733 [0.480, 0.891] |
 <!-- /table:live_audit -->
 
-**Drift.** PR-AUC on later weeks for a LightGBM model trained on earlier ones.
+**Drift.** Does the model hold up on later weeks? PR-AUC for LightGBM trained on earlier weeks and tested on a later one, with cosine as the reference. Compare methods within a week, because some weeks are easier than others.
 
 <!-- table:drift -->
-| Week | Cosine | Trained once | Retrained on all past weeks |
+| Week | Cosine | Trained on the first week only | Retrained every week |
 | --- | --- | --- | --- |
 | 2026-W47 | 0.876 [0.720, 0.946] | n/a | n/a |
 | 2026-W48 | 0.883 [0.807, 0.973] | 0.642 [0.493, 0.824] | 0.642 [0.493, 0.824] |

@@ -466,8 +466,8 @@ function renderAblations({ metrics }) {
   })).filter((row) => isNumber(row.value)).sort((a, b) => a.value - b.value);
   if (!rows.length) return null;
   return [
-    h("p", {}, "Each row retrains the learned model without one group of features. Further left means " +
-      "the model relied on that group more. An interval that crosses zero means no clear effect."),
+    h("p", {}, "This ablation retrains the learned model without one group of features at a time. Further left " +
+      "means the model relied on that group more. An interval that crosses zero means no clear effect."),
     chart(null, "Change in PR-AUC when each feature group is removed", (width) => differenceChart(width, rows)),
     dataTable([text("Feature group removed"), numeric("Change in PR-AUC"), numeric("95% interval")],
       rows.map((row) => [row.name, signed(row.value), interval(row.ci, signed)])),
@@ -510,8 +510,23 @@ function renderLearningCurve({ metrics }) {
   ];
 }
 
-const PROTOCOLS = [["frozen", "Trained once"], ["rolling", "Retrained on recent weeks"],
-  ["expanding", "Retrained on all past weeks"]];
+// The rolling version is listed only in the data table, to keep the charts readable.
+const PROTOCOLS = [["frozen", "Trained on the first week only"], ["expanding", "Retrained every week"],
+  ["rolling", "Retrained every week, recent weeks only"]];
+
+function driftVerdict(report) {
+  const verdicts = { worse: [], better: [], unclear: [] };
+  for (const [week, point] of Object.entries(report?.protocols?.expanding?.weeks ?? {}).sort()) {
+    const ci = point.difference_vs_cosine?.ci_95;
+    if (!Array.isArray(ci)) continue;
+    verdicts[ci[1] < 0 ? "worse" : ci[0] > 0 ? "better" : "unclear"].push(week);
+  }
+  const parts = [["worse", "clearly worse in"], ["better", "clearly better in"],
+    ["unclear", "no clear difference in"]]
+    .filter(([key]) => verdicts[key].length)
+    .map(([key, label]) => `${label} ${verdicts[key].join(", ")}`);
+  return parts.length ? h("p", {}, `Retrained model against cosine: ${parts.join("; ")}.`) : null;
+}
 
 function driftView(report, title) {
   const series = [
@@ -529,10 +544,12 @@ function driftView(report, title) {
         [interval(point.ci_95), "interval"], [count(point.n), `pairs in ${week}`]],
     })),
   }));
-  return { series: plotted, content: [
+  const charted = plotted.filter((item) => item.slot <= 3);
+  return { series: charted, content: [
     chart(title, `PR-AUC by week, ${title}`, (width) => xyChart(width, {
-      x: categoryX(weeks, "Week"), y: unitAxis("PR-AUC"), series: plotted, dodge: 14,
+      x: categoryX(weeks, "Week tested"), y: unitAxis("PR-AUC"), dodge: 14, series: charted,
     })),
+    driftVerdict(report),
     dataTable([text("Week"), text("Method"), numeric("PR-AUC"), numeric("95% interval"), numeric("Pairs")],
       plotted.flatMap((item) => item.points.map((point) =>
         [point.week, item.name, number(point.y), interval(point.ci), count(point.n)]))),
@@ -548,14 +565,17 @@ function renderDrift({ metrics, health }) {
   if (!views.length && !trends.length) return null;
   return [
     views.length ? [
-      h("p", {}, "News changes every week. These charts test whether a learned model trained on earlier " +
-        "weeks still works on later ones, next to cosine similarity, which needs no training."),
+      h("p", {}, "A model trained on past news can get worse as the news changes. Here, learned models are " +
+        "trained on earlier weeks and tested on a later one. Cosine similarity is the reference."),
       legend(views[0].series),
       h("div", { class: "panels" }, views.map((view) => h("div", {}, view.content))),
-      note("Vertical axis: PR-AUC. Weekly audits are small, so their intervals are very wide."),
+      note("Vertical axis: PR-AUC, higher is better. Bars are 95% intervals. Compare methods within a " +
+        "week, because some weeks are easier than others. The first week has no earlier labels to train " +
+        "on, so it shows only cosine. A low score can also mean too little training data, not drift."),
     ] : null,
     trends.length ? [
-      h("h3", {}, "Signals from the live headlines"),
+      h("h3", {}, "How the live headlines are changing"),
+      h("p", {}, "These describe the headlines and stories themselves, not accuracy."),
       table([text("Week"), numeric("Runs"), numeric("Similarity to nearest headline"),
         numeric("Single-headline stories"), numeric("Headlines per story"), numeric("New words"),
         numeric("Similarity to previous week")],
