@@ -2,32 +2,31 @@
   "npr": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-12-31T07:09:33Z"
+    "last_success": "2026-12-31T15:40:29Z"
   },
   "dw": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-12-31T07:09:33Z"
+    "last_success": "2026-12-31T15:40:29Z"
   },
   "nbc": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2026-12-31T07:09:33Z"
+    "last_success": "2026-12-31T15:40:29Z"
   },
   "pbs": {
-    "etag": "W/\"8bbdb2b73d9583ef2bc6df6e66130eec\"",
-    "last_modified": "Thu, 31 Dec 2026 07:05:55 GMT",
-    "last_success": "2026-12-31T07:09:33Z"
+    "etag": "W/\"145c001a63b8f63fa9fdb5ec709f985f\"",
+    "last_modified": "Thu, 31 Dec 2026 15:35:56 GMT",
+    "last_success": "2026-12-31T15:40:29Z"
   },
   "propublica": {
-    "etag": "W/\"36b1598c17d6f9d43362847ce601c389\"",
-    "last_modified": "Wed, 30 Dec 2026 11:01:01 GMT",
-    "last_success": "2026-12-30T17:56:33Z",
-    "consecutive_failures": 0
+    "etag": "W/\"e6489b43348c24523a8e2f81c5618fc9\"",
+    "last_modified": "Thu, 31 Dec 2026 15:06:50 GMT",
+    "last_success": "2026-12-31T15:40:29Z"
   },
   "sky_news": {
-    "etag": "W/\"cb5c2d412d04071691fc416a5dc36e515c464a394e970eba08dde79ae4ef120c\"",
+    "etag": "W/\"9bb8264ba0c7efaf3df1419779438f3b2c883bc23d36cc0641d821424046b74f\"",
     "last_modified": null,
-    "last_success": "2026-12-31T07:09:33Z"
+    "last_success": "2026-12-31T15:40:29Z"
   }
 }
