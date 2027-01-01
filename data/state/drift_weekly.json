@@ -1,10 +1,10 @@
 [
   {
     "week": "2026-W53",
-    "n_runs": 13,
-    "mean_top_neighbor_cosine": 0.5354141814240723,
-    "singleton_rate": 0.7676676835324093,
-    "mean_cluster_size": 1.4482406542178243,
+    "n_runs": 14,
+    "mean_top_neighbor_cosine": 0.5397127009465283,
+    "singleton_rate": 0.7658170091199688,
+    "mean_cluster_size": 1.4625342966559547,
     "out_of_vocabulary_rate": null,
     "centroid_cosine_to_previous_week": null
   }
