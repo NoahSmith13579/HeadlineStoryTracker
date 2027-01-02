@@ -2,22 +2,22 @@
   "npr": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2027-01-02T08:27:06Z"
+    "last_success": "2027-01-02T15:43:44Z"
   },
   "dw": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2027-01-02T08:27:06Z"
+    "last_success": "2027-01-02T15:43:44Z"
   },
   "nbc": {
     "etag": null,
     "last_modified": null,
-    "last_success": "2027-01-02T08:27:06Z"
+    "last_success": "2027-01-02T15:43:44Z"
   },
   "pbs": {
-    "etag": "W/\"02072bd0489d88047cebe5104f43b6bb\"",
-    "last_modified": "Sat, 02 Jan 2027 08:20:59 GMT",
-    "last_success": "2027-01-02T08:27:06Z"
+    "etag": "W/\"09cc554b6c437dbde2cf2a37b7c0f42f\"",
+    "last_modified": "Sat, 02 Jan 2027 15:36:05 GMT",
+    "last_success": "2027-01-02T15:43:44Z"
   },
   "propublica": {
     "etag": "W/\"ed05beec9821c31bd4050bac295a3773\"",
@@ -26,9 +26,8 @@
     "consecutive_failures": 0
   },
   "sky_news": {
-    "etag": "W/\"71e7999f737be8b15d0cf20038f64fdf021118ca90a1ae396a2aa47322d1ce96\"",
+    "etag": "W/\"8ac723ba4689c17dfadbbb6486765f29664bd9f4df32b415aea45db0b38a816f\"",
     "last_modified": null,
-    "last_success": "2027-01-02T01:31:08Z",
-    "consecutive_failures": 0
+    "last_success": "2027-01-02T15:43:44Z"
   }
 }
